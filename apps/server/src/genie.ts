@@ -17,7 +17,6 @@ type Context={names:string[],prompt:string,emit:Emit};
 type Model=(context:Context)=>Promise<Step>;
 
 async function modelStep({names,prompt,emit}:Context):Promise<Step>{
-  if(!process.env.OPENAI_API_KEY)fail('MISSING_MODEL_KEY','Set OPENAI_API_KEY in .env');
   const available:ToolSet={};
   for(const name of allowed){
     const t=tools[name];
@@ -53,6 +52,23 @@ async function modelStep({names,prompt,emit}:Context):Promise<Step>{
     }
   }
   return fail('MODEL_UNAVAILABLE');
+}
+const dish=z.object({dish_id:z.string(),name:z.string(),price:z.number()});
+const matches=z.object({restaurants:z.array(z.object({dishes:z.array(dish)})).optional()});
+async function limitedReply(message:string,search:(query:string)=>Promise<Event>){
+  const query=message.toLowerCase().replace(/[?!.]+$/,'').trim()
+    .replace(/^(?:search(?: for)?|find|show me|i want|mujhe|muje)\s+/,'')
+    .replace(/\s+(?:chahiye|dikhao|please)$/,'').trim();
+  const help='Limited mode · AI chat needs an OpenAI key. I can search the menu. Try “dosa” or “chicken biryani”, then tap + Add and Review order.';
+  if(!/[a-z]/.test(query)||query.length>200||/^(hi|hello|hey|namaste|help|what can you do|tum kya.*|something nice)$/.test(query))
+    return {text:help,dishes:[]};
+  const result=matches.parse(await search(query));
+  const dishes=result.restaurants?.flatMap(r=>r.dishes).slice(0,6)??[];
+  const first=dishes[0];
+  const text=first
+    ?'Limited mode · I found '+first.name+' for ₹'+first.price+'. Tap + Add to choose a dish.'
+    :'No match for that search with your current preferences. '+help;
+  return {text,dishes};
 }
 const busy=new Set<string>();
 export async function turn(user:string,raw:string,url:string,emit:Emit,model:Model=modelStep){
@@ -96,6 +112,12 @@ export async function turn(user:string,raw:string,url:string,emit:Emit,model:Mod
       const cart=await invoke('view_cart');
       const allergies=exclusions(message);
       if(allergies.length)await invoke('search_restaurants',{exclude_allergens:allergies});
+      if(model===modelStep&&!process.env.OPENAI_API_KEY){
+        const reply=await limitedReply(message,query=>invoke('search_restaurants',{query}));
+        await save('assistant',reply.text);
+        emit({type:'text',code:'MISSING_MODEL_KEY',...reply});
+        return;
+      }
       let asked=state.asked;
       let card=previous;
       const trace:Event[]=[];

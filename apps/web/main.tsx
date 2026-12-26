@@ -5,7 +5,8 @@ import {z} from 'zod';
 const strings=z.array(z.string());
 const profile=z.object({city:z.string(),address:z.string(),diet:z.string(),allergens:strings,
   unverified_allergens:strings,default_budget:z.number().nullable(),lat:z.number(),lng:z.number()});
-const items=z.array(z.object({dish_id:z.string(),name:z.string(),price:z.number(),quantity:z.number()}));
+const dish=z.object({dish_id:z.string(),name:z.string(),price:z.number()});
+const items=z.array(dish.extend({quantity:z.number()}));
 const cart=z.object({items,total:z.number(),warnings:strings,eta_minutes:z.number()});
 const card=cart.extend({address:z.string(),confirmation_id:z.string(),second:z.boolean().optional()});
 const question=z.object({question:z.string(),choices:strings});
@@ -61,7 +62,7 @@ function App(){
   const [draft,setDraft]=useState('');
   const [progress,show]=useState('');
   const [trace,setTrace]=useState<string[]>([]);
-  const [results,found]=useState<{dish_id:string,name:string,price:number}[]>([]);
+  const [results,found]=useState<z.infer<typeof dish>[]>([]);
   const end=useRef<HTMLDivElement>(null);
   const version=useRef(0);
   async function refresh(){
@@ -101,7 +102,7 @@ function App(){
   }
   function send(message:string){
     if(!message.trim()||busy)return;
-    setDraft('');show('Thinking…');setTrace([]);
+    setDraft('');show('Thinking…');setTrace([]);found([]);
     void run(async()=>{
       try{
         const r=await fetch('/api/chat',{method:'POST',headers,body:JSON.stringify({message})});
@@ -115,10 +116,13 @@ function App(){
           const lines=buffer.split('\n\n');buffer=lines.pop()!;
           for(const line of lines){
             const event=z.looseObject({type:z.string(),name:z.string().optional(),text:z.string().optional(),message:z.string().optional()}).parse(JSON.parse(line.slice(6)));
-            if(event.type==='text'){reply+=event.text;show(reply)}
+            if(event.type==='text'){
+              reply+=event.text;show(reply);
+              if(event.dishes)found(z.array(dish).parse(event.dishes));
+            }
             if(event.type==='tool_result')setTrace(t=>[...t,(event.name??'').replaceAll('_',' ')+' · '+String(z.looseObject({code:z.string().optional()}).parse(event.result).code??'OK')]);
             if(event.type==='question')reply=question.parse(event).question;
-            if(event.type==='error')setError(event.code==='MISSING_MODEL_KEY'?'Chat is offline. Use Search to browse dishes.':event.message??String(event.code));
+            if(event.type==='error')setError(event.message??String(event.code));
           }
         }
         if(voice&&reply)speechSynthesis.speak(new SpeechSynthesisUtterance(reply));
@@ -155,7 +159,7 @@ function App(){
     setPage(n);setKey('');setError('');if(n==='MCP tokens')void run(tokenList);
   }}>{n}</button>)}
     <button onClick={()=>run(async()=>{await api('auth/logout',{});location.reload()})}>Sign out</button></nav></header>
-    <main>{notice}
+    <main>{page!=='Chat'&&notice}
     {page==='Profile'?<form onSubmit={e=>{
       e.preventDefault();const body=Object.fromEntries(new FormData(e.currentTarget));
       void run(async()=>{await api('profile',{...body,...pos,budget:Number(body.budget)||null,
@@ -188,6 +192,7 @@ function App(){
           {!!trace.length&&<details><summary>Tool activity ({trace.length})</summary>{trace.map((t,i)=><p key={i}>{t}</p>)}</details>}
           <div ref={end}/>
         </div>
+        {notice}
         <div className="compose"><input aria-label="Message" value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')send(draft)}} placeholder="Ask Genie or search dishes…"/>
           {Speech&&<button onClick={()=>{const mic=new Speech();mic.lang='en-IN';mic.onresult=e=>setDraft(e.results[0][0].transcript);mic.onerror=()=>setError('Microphone unavailable');mic.onend=()=>listen(false);mic.start();listen(true)}}>{listening?'Listening…':'Mic'}</button>}
           {'speechSynthesis' in window&&<button aria-pressed={voice} onClick={()=>setVoice(!voice)}>Voice {voice?'on':'off'}</button>}

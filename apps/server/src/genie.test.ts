@@ -100,6 +100,35 @@ it('streams authenticated chat through MCP and fails safely without an API key',
     expect(stream).toContain('view_cart');
     expect(stream).toContain('MISSING_MODEL_KEY');
     expect(stream).not.toContain('Bearer');
+    const state=await (await fetch(base+'/api/state',{headers:{cookie}})).json();
+    const reply=state.recent.at(-1);
+    expect(reply.role).toBe('assistant');
+    expect(reply.content).toMatch(/search/i);
+    expect(stream).toContain(reply.content);
+  }finally{if(old!=null)process.env.OPENAI_API_KEY=old}
+});
+
+it('helps and searches through MCP without a key but never edits the cart or places an order',async()=>{
+  const old=process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try{
+    const u=await fixture();
+    const chat=async(message:string)=>{
+      const events:Record<string,unknown>[]=[];
+      await turn(u,message,url,e=>events.push(e));
+      return events;
+    };
+    expect(await chat('tum kya kar sakte ho')).toContainEqual(expect.objectContaining({type:'text',text:expect.stringMatching(/limited/i)}));
+    const result=await chat('mujhe dosa chahiye');
+    expect(result).toContainEqual(expect.objectContaining({type:'tool_result',name:'search_restaurants'}));
+    expect(result).toContainEqual(expect.objectContaining({type:'text',text:expect.stringMatching(/dosa/i)}));
+    await sql`update profiles set diet='veg' where user_id=${u}`;
+    const blocked=await chat('chicken biryani');
+    expect(blocked.find(e=>e.name==='search_restaurants'&&e.type==='tool_result')?.result).not.toHaveProperty('restaurants');
+    await chat('order dosa');
+    await chat('haan');
+    expect(await count(u)).toBe(0);
+    expect(await sql`select 1 from cart_items i join carts c on c.id=i.cart_id where c.user_id=${u}`).toHaveLength(0);
   }finally{if(old!=null)process.env.OPENAI_API_KEY=old}
 });
 

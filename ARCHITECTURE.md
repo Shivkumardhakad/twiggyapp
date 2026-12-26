@@ -351,6 +351,7 @@ Questions use a local `ask_user` tool, not free text. It lets the UI show choice
 - **Context:** system prompt, `view_cart` (cart, rules, delivery city), recent messages, last search results. "Swap the paneer" resolves against the real cart, not the model's memory.
 - **Swap** = add the new dish, then remove the old one, so a refused add never loses the old item.
 - **LLM failures:** retry with backoff, then a fallback model, then a clear message. All state is in the database, so nothing is lost.
+- **No OpenAI key:** Genie labels replies as limited mode. It offers help and simple dish searches through MCP with no model calls. A text event carries the missing-key code and optional menu results. Users choose dishes with the existing cart controls. The existing confirmation flow still applies.
 - **Streaming events:** `text`, `question`, `tool_start`, `tool_result`, `cart`, `confirm_card`, `order_status`, `usage`, `error`.
 - **Live updates:** `GET /api/events` pushes cart and order changes, including changes made from Claude or Cursor. It replays missed order events after a reconnect.
 - **Web safety:** model output is rendered as sanitised Markdown, never raw HTML.
