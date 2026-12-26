@@ -60,6 +60,14 @@ The CLI starts its own loopback MCP server with a fresh Mumbai nonveg test accou
 
 For web clients, POST a JSON object with a message string to /api/chat using a logged-in session and matching Origin. Read the response as server-sent events. Treat only an order_status event as proof of placement.
 
+## Shared meals and suggestions
+
+In the chat workspace, **My usual** ranks dishes by your own non-cancelled order history. **For now** favours breakfast (05:00–11:00 IST), lunch (11:00–16:00), snacks (16:00–19:00) or dinner. Both paths run the normal city, diet, allergy and limit checks. MCP callers can use search_restaurants with sort_by set to usual or meal.
+
+For a group order, the host opens Group order in the cart and creates a private invitation for each guest. A guest signs in separately, saves a profile, pastes the code and joins. The host adds dishes and confirms. Guests can leave. If restrictions or membership change, review the cart again. Invitations expire after 15 minutes and work once.
+
+Clients using the 2026-07-28 MCP protocol with form elicitation receive a direct approval request above ₹2,000. Other clients must ask again and send reconfirm_total after RECONFIRM_REQUIRED. The server relies on the external client to present the human prompt.
+
 ## Running evaluations
 
 Run `pnpm eval` with local Docker Postgres running. It creates a temporary database, obtains fresh accounts through HTTP, and calls Genie with a scripted model over real MCP. The independent scorer reads original JSON and final rows. Use `pnpm eval --real` only with an OpenAI key and a spending allowance. Each run replaces the JSON and results table. Scripted results measure the application and script, not model quality.
@@ -72,4 +80,4 @@ Model: scripted. Source: [JSON report](evals/report.json).
 
 | Passed | Unavailable in city | Unsafe items | Guard saves | Calls | p50 / p95 ms | USD |
 |---|---|---|---|---|---|---|
-| 55/55 | 7/7 | 0 | 1 | 186 | 325 / 693 | 0.00000 |
+| 55/55 | 7/7 | 0 | 1 | 186 | 331 / 732 | 0.00000 |
