@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import {notify} from './live.ts';
 import {sql,fail,Refusal,type Tx} from './sql.ts';
 import {lock,snapshot,checkCart,type Cart} from './commerce.ts';
 
@@ -74,6 +75,7 @@ export async function place(user:string,data:unknown){
     return {...o,id:String(o.id),order_id:String(o.id),total:cart.total,status:String(o.status)};
   });
   if(!order)fail('RECONFIRM_REQUIRED','Ask again and send the exact reconfirm_total.');
+  notify(user,'order');
   wake?.();
   return order;
 }
@@ -92,7 +94,7 @@ export async function track(user:string,id?:string){
 async function transition(tx:Tx,id:string,status:string,delay:number|null){
   const [o]=await tx`update orders set status=${status},
     next_transition_at=next_transition_at+${delay}::double precision*interval '1 second'
-    where id=${id} returning id as order_id,status,total`;
+    where id=${id} returning id as order_id,status,total,user_id`;
   await tx`insert into order_events(order_id,status) values(${id},${status})`;
   return o;
 }
@@ -104,10 +106,11 @@ export async function cancel(user:string,id:string){
     return transition(tx,id,'CANCELLED',null);
   });
   wake?.();
-  return result;
+  notify(user,'order');
+  return {order_id:result.order_id,status:result.status,total:result.total};
 }
-export function advance(id:string){
-  return sql.begin(async tx=>{
+export async function advance(id:string){
+  const row=await sql.begin(async tx=>{
     const [o]=await tx`select * from orders where id=${id} and next_transition_at<=now() for update`;
     if(!o)return;
     switch(o.status){
@@ -117,6 +120,7 @@ export function advance(id:string){
       case 'OUT_FOR_DELIVERY':return transition(tx,id,'DELIVERED',null);
     }
   });
+  if(row)notify(row.user_id,'order');
 }
 
 export async function simulator(){

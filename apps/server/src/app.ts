@@ -1,4 +1,6 @@
 import express from 'express';
+import {resolve} from 'node:path';
+import {events,changes,webState} from '../../../packages/core/live.ts';
 import {randomUUID} from 'node:crypto';
 import {ready} from '../../../packages/core/sql.ts';
 
@@ -31,6 +33,7 @@ import {turn} from './genie.ts';
 
 const origin=new URL(z.url().parse(process.env.PUBLIC_URL||'http://localhost:3000'));
 mountMcp(app,origin.hostname);
+app.use(express.static(resolve(import.meta.dirname,'../../web/dist')));
 app.use('/api',express.json({limit:'32kb'}));
 app.post('/api/eval/token',async(req,res)=>{res.json(await auth.evalToken(req.body))});
 const cookie={httpOnly:true,secure:true,sameSite:'lax' as const,path:'/'};
@@ -60,6 +63,26 @@ function route(method:'get'|'post'|'delete'|'put'|'patch',path:string,run:Route)
   app[method]('/api/'+path,async(req,res)=>{res.json(await run(res.locals.user,req))});
 }
 route('get','profile',u=>auth.profile(u));
+route('get','state',u=>webState(u));
+app.get('/api/events',async(req,res)=>{
+  const user=res.locals.user;
+  let last=z.uuid().optional().parse(req.get('last-event-id'));
+  res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform'});
+  res.flushHeaders();
+  async function replay(){
+    for(const row of await events(user,last)){
+      last=row.id;
+      res.write('id: '+last+'\ndata: '+JSON.stringify(row)+'\n\n');
+    }
+  }
+  let queue=Promise.resolve();
+  const off=changes(user,kind=>{
+    if(kind==='order')queue=queue.then(replay).catch(()=>{res.end()});
+    else res.write('data: {"cart":true}\n\n');
+  });
+  res.on('close',off);
+  queue=queue.then(replay).catch(()=>{res.end()});
+});
 route('put','profile',(u,r)=>auth.setProfile(u,r.body));
 route('get','tokens',u=>auth.tokens(u));
 route('post','tokens',u=>auth.createToken(u));

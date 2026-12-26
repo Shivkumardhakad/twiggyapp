@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {notify} from './live.ts';
 import {sql,Refusal} from './sql.ts';
 import {edit,menu,search,view,menuInput,searchInput,addInput,updateInput,lock,snapshot} from './commerce.ts';
 import {cancel,track,preview,place,cancelInput,trackInput,placeInput,previewInput} from './orders.ts';
@@ -31,6 +32,7 @@ export async function call(user:string,name:Tool,data:unknown){
     code=problem(e).code;
     throw e;
   }finally{
+    if(['search_restaurants','add_to_cart','update_cart_item','preview_order','place_order'].includes(name))notify(user,'cart');
     await sql`insert into tool_calls(user_id,tool,result_code,duration_ms) values
       (${user},${name},${code},${Math.max(0,Date.now()-start)})`.catch(()=>console.error('Audit write failed'));
   }

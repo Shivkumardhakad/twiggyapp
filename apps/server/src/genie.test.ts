@@ -102,3 +102,21 @@ it('streams authenticated chat through MCP and fails safely without an API key',
     expect(stream).not.toContain('Bearer');
   }finally{if(old!=null)process.env.OPENAI_API_KEY=old}
 });
+
+it('restores a confirmation and streams cart changes to its owner',async()=>{
+  const u=await fixture();
+  await send(u,'dosa',add,preview);
+  const {webState,changes}=await import('../../../packages/core/live.ts');
+  const restored=await webState(u);
+  expect(restored.card?.total).toBe(343);
+  expect(restored.recent.some(m=>m.content==='dosa')).toBe(true);
+  const notify=await import('../../../packages/core/tools.ts');
+  const seen:string[]=[];
+  const off=changes(u,kind=>seen.push(kind));
+  try{
+    await notify.call(await fixture(),'add_to_cart',{dish_id:'D0001'});
+    expect(seen).toHaveLength(0);
+    await notify.call(u,'update_cart_item',{dish_id:'D0001',quantity:2});
+    expect(seen).toEqual(['cart']);
+  }finally{off()}
+});

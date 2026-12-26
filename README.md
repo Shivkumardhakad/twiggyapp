@@ -8,10 +8,13 @@ pnpm install --frozen-lockfile
 pnpm db:migrate
 pnpm db:seed
 pnpm check
+pnpm build
 pnpm dev
 ```
 
 Tests use disposable databases on the local Compose Postgres at 127.0.0.1:5433. Keep port 3000 free. Without a DATABASE_URL the development scripts use that same local service. For a different database, set DATABASE_URL in the environment. Run only one server replica.
+
+Open http://localhost:3000 and sign up. Save a city, address and food preferences. Search works without a model key. Use Send for Genie, or Search to pick dishes directly. The mic fills the input for review before sending. For phone testing use an HTTPS origin with PUBLIC_URL set to that origin because sessions use Secure cookies.
 
 ## Local container release
 
