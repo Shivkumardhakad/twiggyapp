@@ -130,6 +130,7 @@ export const confirmations = pgTable('confirmations', {
   cart_hash: text().notNull(),
   total: integer().notNull(),
   reconfirm_reasons: strings(),
+  reconfirm_requested_at: time(),
   expires_at: time().notNull(),
   used_at: time(),
   invalidated_at: time(),
@@ -151,6 +152,8 @@ export const orders = pgTable('orders', {
   status: orderStatus().notNull().default('PLACED'),
   created_at: time().notNull().defaultNow(),
   next_transition_at: time(),
+  prep_minutes: integer(),
+  travel_minutes: integer(),
 }, t => [
   foreignKey({columns: [t.confirmation_id,t.user_id], foreignColumns: [confirmations.id,confirmations.user_id]}),
   check('order_total', sql`${t.total} > 0`),
