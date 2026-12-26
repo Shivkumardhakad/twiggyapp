@@ -4,7 +4,7 @@ Design: `ARCHITECTURE.md`. Agent rules: `AGENTS.md`. Prompts to paste: `PROMPT.m
 
 | Phase | Result | Branch | Status |
 |---|---|---|---|
-| 0 | Empty project that builds and tests | `main` | todo |
+| 0 | Empty project that builds and tests | `main` | review |
 | 1 | Database filled from the dataset | `phase-1` | todo |
 | 2 | Search, ETA, safety guard, cart | `phase-2` | todo |
 | 3 | Confirmation, orders, simulator | `phase-3` | todo |
