@@ -14,3 +14,13 @@ it('ranks a personal usual and reapplies the current profile',async()=>{
   await sql`update profiles set diet='jain' where user_id=${u}`;
   expect((await search(u,query)).restaurants).toBeUndefined();
 });
+it('uses the meal window in India without treating open hours as authority',async()=>{
+  const {meal}=await import('./commerce.ts');
+  expect(meal(new Date('2026-01-01T02:00:00Z'))).toBe('breakfast');
+  expect(meal(new Date('2026-01-01T07:00:00Z'))).toBe('lunch');
+  expect(meal(new Date('2026-01-01T11:00:00Z'))).toBe('snack');
+  expect(meal(new Date('2026-01-01T16:00:00Z'))).toBe('dinner');
+  const result=await search(await fixture(),{sort_by:'meal'});
+  expect(result.restaurants?.length).toBeGreaterThan(0);
+  expect(result.restaurants?.every(r=>r.dishes.every(d=>d.is_open))).toBe(true);
+});
