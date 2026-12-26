@@ -15,6 +15,13 @@
       "when": 1798300939057,
       "tag": "0001_daily_squadron_supreme",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798301720726,
+      "tag": "0002_glamorous_madrox",
+      "breakpoints": true
     }
   ]
 }

@@ -183,6 +183,7 @@ export const conversations = pgTable('conversations', {
   user_id: owner(),
   confirmation_id: uuid(),
   question_asked: boolean().notNull().default(false),
+  card: jsonb(),
 }, t => [
   foreignKey({columns: [t.confirmation_id,t.user_id], foreignColumns: [confirmations.id,confirmations.user_id]}),
 ]);
@@ -194,6 +195,11 @@ export const messages = pgTable('messages', {
   content: jsonb().notNull(),
   created_at: time().notNull().defaultNow(),
 });
+
+export const dailySpend = pgTable('daily_spend', {
+  day: text().primaryKey(),
+  micro_usd: integer().notNull(),
+}, t => [check('spend_nonnegative', sql`${t.micro_usd} >= 0`)]);
 
 export const toolCalls = pgTable('tool_calls', {
   id: id(),
