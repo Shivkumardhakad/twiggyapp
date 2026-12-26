@@ -6,6 +6,9 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "db:generate": "pnpm --filter @twiggy/db generate",
+    "db:migrate": "node --env-file-if-exists=.env packages/db/src/migrate.ts",
+    "db:seed": "node --env-file-if-exists=.env packages/db/src/seed.ts",
     "build": "tsc -p tsconfig.build.json",
     "check": "pnpm typecheck && pnpm lint && pnpm test",
     "typecheck": "tsc --noEmit",
