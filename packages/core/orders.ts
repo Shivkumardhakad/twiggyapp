@@ -21,7 +21,7 @@ async function inspect(tx:Tx,c:Cart){
   if(total>2000)reasons.push('HIGH_TOTAL');
   if(rules.max_total==null&&rules.default_budget!=null&&total>rules.default_budget)reasons.push('ABOVE_BUDGET');
   if(rules.unverified_allergens.length)reasons.push('UNVERIFIED_ALLERGEN');
-  const hash=createHash('sha256').update(JSON.stringify([c.address,c.lat,c.lng,rules,
+  const hash=createHash('sha256').update(JSON.stringify([c.address,c.lat,c.lng,c.guests,rules,
     items.map(i=>[i.id,i.name,i.quantity,i.price,i.restaurant_id])])).digest('hex');
   return {cart,reasons,hash};
 }
@@ -72,12 +72,13 @@ export async function place(user:string,data:unknown){
       values(${o.id},${d.id},${d.name},${d.price},${d.quantity})`;
     await tx`insert into order_events(order_id,status) values(${o.id},'PLACED')`;
     await tx`update carts set status='closed' where id=${c.id}`;
-    return {...o,id:String(o.id),order_id:String(o.id),total:cart.total,status:String(o.status)};
+    return {guests:c.guests,receipt:{...o,id:String(o.id),order_id:String(o.id),total:cart.total,status:String(o.status)}};
   });
   if(!order)fail('RECONFIRM_REQUIRED','Ask again and send the exact reconfirm_total.');
   notify(user,'order');
+  for(const guest of order.guests)notify(guest,'cart');
   wake?.();
-  return order;
+  return order.receipt;
 }
 export async function history(user:string){
   return sql`select id as order_id,total,status,created_at from orders where user_id=${user} order by created_at desc`;

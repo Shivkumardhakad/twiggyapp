@@ -20,5 +20,7 @@ export async function webState(user:string){
   const cart=await view(user);
   const orders=await sql`select id as order_id,status,total,created_at from orders where user_id=${user} order by created_at desc limit 10`;
   const rules=await sql`select diet,exclude_allergens,max_total,max_eta_minutes from carts where user_id=${user} and status='active'`;
-  return {...state,cart,orders,overrides:rules[0]};
+  const joined=await sql`select 1 from group_invites i join carts c on c.id=i.cart_id
+    where i.guest_id=${user} and i.left_at is null and c.status='active'`;
+  return {...state,cart,orders,overrides:rules[0],joined:joined.length>0,guests:cart.rules.guest_count};
 }

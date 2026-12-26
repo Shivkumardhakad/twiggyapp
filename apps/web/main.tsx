@@ -9,7 +9,8 @@ const items=z.array(z.object({dish_id:z.string(),name:z.string(),price:z.number(
 const cart=z.object({items,total:z.number(),warnings:strings,eta_minutes:z.number()});
 const card=cart.extend({address:z.string(),confirmation_id:z.string(),second:z.boolean().optional()});
 const question=z.object({question:z.string(),choices:strings});
-const state=z.object({cart,card:card.optional(),overrides:z.record(z.string(),z.unknown()),
+const state=z.object({cart:cart.extend({rules:z.object({diet:z.string(),allergens:strings})}),
+  card:card.optional(),overrides:z.record(z.string(),z.unknown()),joined:z.boolean(),guests:z.number(),
   recent:z.array(z.object({role:z.string(),content:z.unknown()})),
   orders:z.array(z.object({order_id:z.string(),status:z.string(),total:z.number()}))});
 type Basket=z.infer<typeof cart>;
@@ -50,6 +51,8 @@ function App(){
   const [s,setState]=useState<z.infer<typeof state>>();
   const [keys,setKeys]=useState<z.infer<typeof tokens>>([]);
   const [key,setKey]=useState('');
+  const [invite,setInvite]=useState('');
+  const [code,setCode]=useState('');
   const [pos,setPos]=useState<{lat:number,lng:number}>();
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
@@ -195,6 +198,18 @@ function App(){
         <Summary value={s.cart} change={change}/>
         {Object.entries(s.overrides).filter(([,v])=>v!=null&&String(v)).map(([k,v])=><button key={k} onClick={()=>run(async()=>{await api('cart/rules/'+k,{},'DELETE');await refresh()})}>{k.replaceAll('_',' ')} · {String(v)} ×</button>)}
         {!!s.cart.items.length&&!current&&<button disabled={busy} className="primary" onClick={checkout}>Review order</button>}
+        <details><summary>Group order · {s.guests} guests</summary>
+          <p>Cart diet · {s.cart.rules.diet}<br/>Excluded allergens · {s.cart.rules.allergens.join(', ')||'None listed'}</p>
+          <p>Invite someone to add their food restrictions to your cart. Only you can place this order.</p>
+          <button disabled={busy} onClick={()=>run(async()=>{
+            setInvite(z.object({token:z.string()}).parse(await api('group/invite',{})).token);
+          })}>Create invite</button>
+          {invite&&<p>Share privately. One use within 15 minutes.<br/><code>{invite}</code></p>}
+          {s.joined?<button onClick={()=>run(async()=>{await api('group/leave',{});await refresh()})}>Leave joined group</button>:
+          <><p>Joining shares your diet and allergy restrictions with the host until you leave or the order closes.</p>
+            <input aria-label="Guest invitation" placeholder="Paste invite code" value={code} onChange={e=>setCode(e.target.value)}/>
+            <button disabled={!code||busy} onClick={()=>run(async()=>{await api('group/join',{token:code.trim()});setCode('');await refresh()})}>Join as guest</button></>}
+        </details>
         <h3>Orders</h3>{!s.orders.length&&<p>Tracking appears here after checkout.</p>}
         {s.orders.map(o=><div key={o.order_id} className="row"><span>#{o.order_id.slice(0,6)} · ₹{o.total}<br/><b>{o.status.replaceAll('_',' ')}</b></span>
           {['ACCEPTED','PLACED'].includes(o.status)&&<button onClick={()=>run(async()=>{await api('orders/'+o.order_id+'/cancel',{});await refresh()})}>Cancel</button>}</div>)}

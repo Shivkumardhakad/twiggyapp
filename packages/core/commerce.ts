@@ -67,10 +67,14 @@ export async function lock(tx:Tx,user:string,input:Input={}){
   const max_eta_minutes=input.max_eta_minutes??old.max_eta_minutes??null;
   await tx`update carts set exclude_allergens=${exclude},diet=${diet},max_total=${max_total},
     max_eta_minutes=${max_eta_minutes},last_activity=now() where id=${c.id}`;
-  const all=normalize([...p.allergens,...p.unverified_allergens,...exclude]);
+  const guests=await tx`select p.user_id,p.diet,p.allergens,p.unverified_allergens from group_invites i
+    join profiles p on p.user_id=i.guest_id where i.cart_id=${c.id} and i.left_at is null
+    order by p.user_id for share of p`;
+  const all=normalize([...p.allergens,...p.unverified_allergens,...exclude,
+    ...guests.flatMap(g=>[...g.allergens,...g.unverified_allergens])]);
   const rules={city:String(p.city),allergens:all,unverified_allergens:all.filter(a=>!known.includes(a)),
-    diet:strictest(p.diet,diet),max_total,max_eta_minutes,default_budget:p.default_budget};
-  return {id:String(c.id),user,rules,address:String(p.address),lat:Number(p.lat),lng:Number(p.lng)};
+    diet:strictest(p.diet,diet,...guests.map(g=>g.diet)),guest_count:guests.length,max_total,max_eta_minutes,default_budget:p.default_budget};
+  return {id:String(c.id),user,rules,guests:guests.map(g=>g.user_id),address:String(p.address),lat:Number(p.lat),lng:Number(p.lng)};
 }
 export type Cart=Awaited<ReturnType<typeof lock>>;
 type Item=Food & Point & {id:string,restaurant_id:string,price:number,quantity:number,prep_minutes:number,name:string};

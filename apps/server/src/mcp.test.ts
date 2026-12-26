@@ -128,3 +128,28 @@ it('requests human approval for high totals and respects decline',async()=>{
     expect(requests).toBe(2);
   }finally{await client.close()}
 },30000);
+
+it('joins with a web session and never exposes the guest address',async()=>{
+  const origin=process.env.PUBLIC_URL||'http://localhost:3000';
+  const api=async(path:string,cookie:string,body?:object,method=body?'POST':'GET')=>{
+    const response=await fetch(base+'/api/'+path,{method,headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify(body)});
+    expect(response.ok).toBe(true);
+    return response;
+  };
+  async function signup(diet:string,address:string){
+    const signed=await api('auth/signup','',{email:crypto.randomUUID()+'@example.test',password:crypto.randomUUID()});
+    const cookie=signed.headers.get('set-cookie')!.split(';')[0];
+    await api('profile',cookie,{city:'Bengaluru',diet,address},'PUT');
+    return cookie;
+  }
+  const host=await signup('nonveg','host address');
+  const guest=await signup('veg','private guest address');
+  const {token}=await (await api('group/invite',host,{})).json();
+  await api('group/join',guest,{token});
+  const state=await (await api('state',host)).json();
+  expect(state.guests).toBe(1);
+  expect(state.cart.rules.diet).toBe('veg');
+  expect(JSON.stringify(state)).not.toContain('private guest address');
+  await api('group/leave',guest,{});
+  expect((await (await api('state',host)).json()).guests).toBe(0);
+});

@@ -361,6 +361,10 @@ Questions use a local `ask_user` tool, not free text. It lets the UI show choice
 - **Voice:** speech in and out through the browser's speech API; the mic is hidden where unsupported. Voice text goes through the same chat path, so all guards apply.
 - **"Your usual" (G2):** search returns how often the user ordered each dish and can filter by `previously_ordered`. No new tool, and the guard still applies.
 
+### Group orders (Phase 9)
+
+The host owns the active cart, edits it and confirms checkout. A signed-in guest joins with a random single-use invitation valid for 15 minutes. Only the token hash is stored. Joining shares the guest's current diet and allergens with the host's order, never their delivery address. The core locks the cart, reads guest profiles and combines the strictest diet and union of allergens on every check. Membership is bound to the preview hash. A guest can leave; closing the cart ends the group. Membership changes are web-only.
+
 ## 10. Evals
 
 The runner gets a user from `/api/eval/token`, talks to the real Genie agent, and plays the user's replies from a script.

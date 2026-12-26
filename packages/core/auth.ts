@@ -3,6 +3,7 @@ import {promisify} from 'node:util';
 import {z} from 'zod';
 import {sql,fail,type Tx} from './sql.ts';
 import {diets,allergens,normalize,known} from './commerce.ts';
+import {notify} from './live.ts';
 
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 const random=()=>randomBytes(32).toString('hex');
@@ -39,9 +40,13 @@ export async function profile(user:string){
   const [row]=await sql`select city,address,lat,lng,diet,allergens,unverified_allergens,default_budget from profiles where user_id=${user}`;
   return row??null;
 }
-export function setProfile(user:string,data:unknown){
+export async function setProfile(user:string,data:unknown){
   const p=profileInput.extend({address:profileInput.shape.address.unwrap()}).parse(data);
-  return sql.begin(tx=>save(tx,user,p));
+  const profile=await sql.begin(tx=>save(tx,user,p));
+  const [host]=await sql`select c.user_id from group_invites i join carts c on c.id=i.cart_id
+    where i.guest_id=${user} and i.left_at is null and c.status='active'`;
+  if(host)notify(host.user_id,'cart');
+  return profile;
 }
 async function issue(tx:Tx,user:string,kind:'user'|'eval'|'genie'){
   const token=random();

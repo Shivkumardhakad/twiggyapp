@@ -30,6 +30,7 @@ import {history} from '../../../packages/core/orders.ts';
 import {fail} from '../../../packages/core/sql.ts';
 import {mountMcp} from './mcp.ts';
 import {turn} from './genie.ts';
+import {invite,join,leave} from '../../../packages/core/group.ts';
 
 const origin=new URL(z.url().parse(process.env.PUBLIC_URL||'http://localhost:3000'));
 mountMcp(app,origin.hostname);
@@ -63,6 +64,9 @@ function route(method:'get'|'post'|'delete'|'put'|'patch',path:string,run:Route)
   app[method]('/api/'+path,async(req,res)=>{res.json(await run(res.locals.user,req))});
 }
 route('get','profile',u=>auth.profile(u));
+route('post','group/invite',u=>invite(u));
+route('post','group/join',(u,r)=>join(u,z.strictObject({token:z.string()}).parse(r.body).token));
+route('post','group/leave',u=>leave(u));
 route('get','state',u=>webState(u));
 app.get('/api/events',async(req,res)=>{
   const user=res.locals.user;

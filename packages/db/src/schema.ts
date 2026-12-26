@@ -123,6 +123,14 @@ export const cartItems = pgTable('cart_items', {
   check('cart_quantity', sql`${t.quantity} between 1 and 20`),
 ]);
 
+export const groupInvites = pgTable('group_invites', {
+  token_hash: text().primaryKey(),
+  cart_id: uuid().notNull().references(() => carts.id),
+  guest_id: uuid().references(() => profiles.user_id),
+  expires_at: time().notNull(),
+  left_at: time(),
+});
+
 export const confirmations = pgTable('confirmations', {
   id: id(),
   user_id: owner(),
