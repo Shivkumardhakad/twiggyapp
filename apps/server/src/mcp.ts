@@ -3,6 +3,8 @@ import {toNodeHandler} from '@modelcontextprotocol/node';
 import {hostHeaderValidation,requireBearerAuth} from '@modelcontextprotocol/express';
 import type {Express} from 'express';
 import {z} from 'zod';
+import {AsyncLocalStorage} from 'node:async_hooks';
+const requests=new AsyncLocalStorage<string>();
 import {verify} from '../../../packages/core/auth.ts';
 import {tools,call,problem,type Tool} from '../../../packages/core/tools.ts';
 
@@ -21,9 +23,11 @@ const handler=toNodeHandler(createMcpHandler(({authInfo})=>{
     },async (data:unknown)=>{
       try{
         const text=JSON.stringify(await call(authInfo.clientId,name,data));
+        console.log(JSON.stringify({request_id:requests.getStore(),tool:name,code:'OK'}));
         return {content:[{type:'text' as const,text}],structuredContent:JSON.parse(text)};
       }catch(e){
         const result=problem(e);
+        console.log(JSON.stringify({request_id:requests.getStore(),tool:name,code:result.code}));
         return {isError:true,content:[{type:'text' as const,text:JSON.stringify(result)}],structuredContent:result};
       }
     });
@@ -38,5 +42,5 @@ export function mountMcp(app:Express,hostname:string){
       if(!auth)throw new OAuthError('invalid_token','Invalid bearer token');
       return auth;
     },
-  }}),(req,res)=>handler(req,res));
+  }}),(req,res)=>requests.run(String(res.getHeader('x-request-id')),()=>handler(req,res)));
 }

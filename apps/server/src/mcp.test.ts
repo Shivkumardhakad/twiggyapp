@@ -100,3 +100,9 @@ it('requires origin and session, hashes credentials and revokes tokens',async()=
   await api('auth/logout',{});
   expect((await api('profile',undefined,'GET')).status).toBe(401);
 });
+
+it('reports readiness and returns a request ID',async()=>{
+  const res=await fetch(base+'/readyz');
+  expect(res.status).toBe(200);
+  expect(res.headers.get('x-request-id')).toBeTruthy();
+});

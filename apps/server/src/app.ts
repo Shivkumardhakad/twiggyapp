@@ -1,6 +1,20 @@
 import express from 'express';
+import {randomUUID} from 'node:crypto';
+import {ready} from '../../../packages/core/sql.ts';
 
 export const app = express();
+app.disable('x-powered-by');
+app.use((req,res,next)=>{
+  const request_id=randomUUID();
+  res.setHeader('x-request-id',request_id);
+  res.on('finish',()=>console.log(JSON.stringify({request_id,status:res.statusCode})));
+  if(req.path==='/api/eval/token')auth.limit('eval:'+req.ip,60,60000);
+  if(req.path==='/mcp')auth.limit('mcp:'+req.ip,300,60000);
+  next();
+});
+app.get('/readyz',async(_req,res)=>{
+  try{res.json(await ready())}catch{res.status(503).json({status:'unavailable'})}
+});
 
 app.get('/healthz', (_request, response) => {
   response.json({ status: 'ok' });
