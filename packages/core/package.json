@@ -1,0 +1,1 @@
+{"name":"@twiggy/core","private":true,"type":"module","dependencies":{"postgres":"^4.3.0","zod":"^4.6.7"}}
