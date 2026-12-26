@@ -41,3 +41,18 @@ npx @modelcontextprotocol/inspector
 In Inspector choose Streamable HTTP, URL http://localhost:3000/mcp and an Authorization header with the clipboard value. In Cursor add the same URL as an HTTP MCP server with that request header in your private configuration. Claude's cloud connector requires a reachable public HTTPS URL ending in /mcp and the same Authorization header. The local container alone cannot serve that connector.
 
 Try search_restaurants with query dosa, add_to_cart with D0001, then preview_order. Check the address, total and warnings before calling place_order with the returned confirmation_id. If asked again, confirm the exact reconfirm_total. Use track_order and cancel_order with the returned order_id before preparation starts.
+
+## Genie terminal
+
+Set OPENAI_API_KEY in the local .env file. DAILY_LLM_USD defaults to 1 USD per UTC day. Each provider attempt reserves 0.05 USD until usage is available. The server uses GPT-5 mini and retries before falling back to GPT-5 nano. The limit assumes standard text pricing and includes a margin for request overhead. Review the rates before enabling a hosted service.
+
+```powershell
+docker compose up -d --wait postgres
+pnpm db:migrate
+pnpm db:seed
+pnpm genie
+```
+
+The CLI starts its own loopback MCP server with a fresh Mumbai nonveg test account. Stop the release server first so only one simulator is running. Type "something nice", "chicken biryani for two", "make it one", then "haan" after checking the card. Type /exit to quit. Without an API key use `pnpm test genie.test` to exercise the scripted agent and real MCP server without provider charges.
+
+For web clients, POST a JSON object with a message string to /api/chat using a logged-in session and matching Origin. Read the response as server-sent events. Treat only an order_status event as proof of placement.

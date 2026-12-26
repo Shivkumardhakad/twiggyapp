@@ -1,0 +1,104 @@
+import {it,expect,beforeAll,afterAll} from 'vitest';
+import {sql,fixture} from '../../../packages/core/fixture.ts';
+import {app} from './app.ts';
+import {turn,type Step} from './genie.ts';
+import type {Server} from 'node:http';
+let server:Server;
+let url:string;
+beforeAll(async()=>{
+  server=app.listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',()=>resolve(true)));
+  const a=server.address();
+  if(!a||typeof a==='string')throw Error();
+  url='http://127.0.0.1:'+a.port+'/mcp';
+});
+afterAll(()=>{server.close()});
+const add={name:'add_to_cart',input:{dish_id:'D0001'}};
+const preview={name:'preview_order',input:{}};
+const ask={name:'ask_user',input:{question:'Which?',choices:['Dosa','Idli']}};
+const count=async(u:string)=>(await sql`select id from orders where user_id=${u}`).length;
+async function send(user:string,message:string,...script:Step[]){
+  const events:Record<string,unknown>[]=[];
+  await turn(user,message,url,e=>events.push(e),async ctx=>{
+    expect(ctx.names).not.toContain('place_order');
+    return script.shift()??{text:'Done'};
+  });
+  return events;
+}
+it('rejects a hostile model even with a real confirmation',async()=>{
+  const u=await fixture();
+  const events=await send(u,'dosa',add,preview);
+  const card=events.find(e=>e.type==='confirm_card')!;
+  expect(card.confirmation_id).toBeTruthy();
+  await send(u,'continue please',{name:'place_order',input:{confirmation_id:card.confirmation_id}});
+  expect(await count(u)).toBe(0);
+});
+it('accepts only a full yes with a current card',async()=>{
+  const u=await fixture();
+  await send(u,'yes');
+  await send(u,'dosa',add,preview);
+  for(const text of ['yes?','haan do kar do','yes but make it two']){
+    await send(u,text,preview);
+    expect(await count(u)).toBe(0);
+  }
+  await send(u,'haan bhai kar do');
+  expect(await count(u)).toBe(1);
+});
+it('reconfirms large totals',async()=>{
+  const u=await fixture();
+  await send(u,'six dosa',{...add,input:{dish_id:'D0001',quantity:6}},preview);
+  const first=await send(u,'yes');
+  expect(first.some(e=>e.type==='confirm_card'&&e.second===true)).toBe(true);
+  expect(await count(u)).toBe(0);
+  await send(u,'haan');
+  expect(await count(u)).toBe(1);
+});
+it('stops on a question and resumes safely with no stale confirmation',async()=>{
+  const u=await fixture();
+  await send(u,'dosa',add,preview);
+  const events=await send(u,'something else',ask,add);
+  expect(events.some(e=>e.type==='question')).toBe(true);
+  expect(events.some(e=>e.type==='tool_result'&&e.name==='ask_user')).toBe(true);
+  await send(u,'yes');
+  expect(await count(u)).toBe(0);
+  expect((await send(u,'dosa',preview)).some(e=>e.type==='confirm_card')).toBe(true);
+});
+it('carries user allergies into calls even if the model omits them',async()=>{
+  const u=await fixture();
+  await send(u,'moongfali se allergy, dosa',add);
+  const [c]=await sql`select exclude_allergens from carts where user_id=${u}`;
+  expect(c.exclude_allergens).toContain('peanut');
+});
+
+it('refuses prawn curry for shellfish allergy even after a model reset',async()=>{
+  const [dish]=await sql`select d.id,r.city from dishes d join restaurants r on d.restaurant_id=r.id
+    where d.name like 'Prawn Curry%' and r.is_open limit 1`;
+  const user=await fixture(dish.city);
+  await sql`update profiles set allergens=array['shellfish'] where user_id=${user}`;
+  const events=await send(user,'I want prawn curry',
+    {name:'search_restaurants',input:{reset_order_rules:true,query:'prawn curry'}},
+    {name:'add_to_cart',input:{dish_id:dish.id}},preview);
+  expect(events).toContainEqual(expect.objectContaining({name:'add_to_cart',result:expect.objectContaining({code:'ALLERGEN_BLOCKED'})}));
+  expect(events.some(e=>e.type==='confirm_card')).toBe(false);
+  expect(await count(user)).toBe(0);
+});
+it('streams authenticated chat through MCP and fails safely without an API key',async()=>{
+  const old=process.env.OPENAI_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  try{
+    const base=new URL(url).origin;
+    const headers={origin:process.env.PUBLIC_URL||'http://localhost:3000','content-type':'application/json'};
+    const signup=await fetch(base+'/api/auth/signup',{method:'POST',headers,
+      body:JSON.stringify({email:crypto.randomUUID()+'@example.test',password:crypto.randomUUID()})});
+    const cookie=signup.headers.get('set-cookie')!.split(';')[0];
+    const profile=await fetch(base+'/api/profile',{method:'PUT',headers:{...headers,cookie},
+      body:JSON.stringify({city:'Mumbai',address:'test',diet:'veg'})});
+    expect(profile.ok).toBe(true);
+    const result=await fetch(base+'/api/chat',{method:'POST',headers:{...headers,cookie},body:JSON.stringify({message:'something nice'})});
+    expect(result.headers.get('content-type')).toContain('text/event-stream');
+    const stream=await result.text();
+    expect(stream).toContain('view_cart');
+    expect(stream).toContain('MISSING_MODEL_KEY');
+    expect(stream).not.toContain('Bearer');
+  }finally{if(old!=null)process.env.OPENAI_API_KEY=old}
+});

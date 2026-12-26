@@ -9,6 +9,8 @@ services:
       DATABASE_URL: postgres://twiggy:twiggy@postgres:5432/twiggy
       PUBLIC_URL: http://localhost:3000
       SIM_SPEED: 30
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DAILY_LLM_USD: ${DAILY_LLM_USD:-1}
     ports:
       - '127.0.0.1:3000:3000'
     healthcheck:

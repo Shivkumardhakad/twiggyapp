@@ -27,6 +27,7 @@ import {call,problem,removeRule} from '../../../packages/core/tools.ts';
 import {history} from '../../../packages/core/orders.ts';
 import {fail} from '../../../packages/core/sql.ts';
 import {mountMcp} from './mcp.ts';
+import {turn} from './genie.ts';
 
 const origin=new URL(z.url().parse(process.env.PUBLIC_URL||'http://localhost:3000'));
 mountMcp(app,origin.hostname);
@@ -82,6 +83,13 @@ route('post','orders/preview',(u,r)=>call(u,'preview_order',r.body??{}));
 route('post','orders',(u,r)=>call(u,'place_order',r.body));
 route('get','orders',u=>history(u));
 route('post','orders/:id/cancel',(u,r)=>call(u,'cancel_order',{order_id:r.params.id}));
+app.post('/api/chat',async(req,res)=>{
+  const {message}=z.strictObject({message:z.string().trim().min(1).max(3000)}).parse(req.body);
+  const url='http://127.0.0.1:'+req.socket.localPort+'/mcp';
+  res.set({'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform'});
+  await turn(res.locals.user,message,url,event=>res.write('data: '+JSON.stringify(event)+'\n\n'));
+  res.end();
+});
 const errors:ErrorRequestHandler=(e,_req,res,_next)=>{
   const p=problem(e);
   const status:Record<string,number>={NOT_FOUND:404,FORBIDDEN:403,UNAUTHORIZED:401,RATE_LIMITED:429,INTERNAL_ERROR:500};
