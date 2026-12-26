@@ -51,7 +51,12 @@ function strictest(...values:string[]){
 }
 export async function lock(tx:Tx,user:string,input:Input={}){
   await tx`insert into carts(user_id) values(${user}) on conflict do nothing`;
-  const [c]=await tx`select *,last_activity<=now()-interval '6 hours' as stale from carts where user_id=${user} and status='active' for update`;
+  let [c]=await tx`select *,last_activity<=now()-interval '6 hours' as stale from carts where user_id=${user} and status='active' for update`;
+  // A placement may close the row while this statement waits for its lock.
+  if(!c){
+    await tx`insert into carts(user_id) values(${user}) on conflict do nothing`;
+    [c]=await tx`select *,false as stale from carts where user_id=${user} and status='active' for update`;
+  }
   if(!c)return fail('CART_CHANGED');
   const [p]=await tx`select * from profiles where user_id=${user} for share`;
   if(!p)return fail('NOT_FOUND');
