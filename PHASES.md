@@ -12,7 +12,7 @@ Design: `ARCHITECTURE.md`. Agent rules: `AGENTS.md`. Prompts to paste: `PROMPT.m
 | 5 | Local Docker release verified, public deployment pending by owner request | `phase-5` | done |
 | 6 | Genie agent with Hinglish (no UI) | `phase-6` | done |
 | 7 | Genie web app with voice | `phase-7` | done |
-| 8 | Evals and final README | `phase-8` | todo |
+| 8 | Evals and final README | `phase-8` | done |
 | 9 | Extras | `phase-9` | todo |
 
 Status: `todo` → `review` (set by the agent) → `done` (set by the owner after merging).
