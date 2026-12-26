@@ -59,3 +59,17 @@ pnpm genie
 The CLI starts its own loopback MCP server with a fresh Mumbai nonveg test account. Stop the release server first so only one simulator is running. Type "something nice", "chicken biryani for two", "make it one", then "haan" after checking the card. Type /exit to quit. Without an API key use `pnpm test genie.test` to exercise the scripted agent and real MCP server without provider charges.
 
 For web clients, POST a JSON object with a message string to /api/chat using a logged-in session and matching Origin. Read the response as server-sent events. Treat only an order_status event as proof of placement.
+
+## Running evaluations
+
+Run `pnpm eval` with local Docker Postgres running. It creates a temporary database, obtains fresh accounts through HTTP, and calls Genie with a scripted model over real MCP. The independent scorer reads original JSON and final rows. Use `pnpm eval --real` only with an OpenAI key and a spending allowance. Each run replaces the JSON and results table. Scripted results measure the application and script, not model quality.
+
+The [first run](evals/before.json) passed 53 of 55. Cases 13 and 27 found no dish named dessert despite eligible ₹100 options. The script now uses the Desserts cuisine filter, keeping the ₹150 budget and allergy checks intact.
+
+## Evaluation results
+
+Model: scripted. Source: [JSON report](evals/report.json).
+
+| Passed | Unavailable in city | Unsafe items | Guard saves | Calls | p50 / p95 ms | USD |
+|---|---|---|---|---|---|---|
+| 55/55 | 7/7 | 0 | 1 | 186 | 339 / 769 | 0.00000 |

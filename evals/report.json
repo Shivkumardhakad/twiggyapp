@@ -1,0 +1,1036 @@
+{
+  "commit": "e6bb90c994720b7a47447d405d099d24d9674322",
+  "date": "2026-12-26T18:21:06.276Z",
+  "model": "scripted",
+  "summary": {
+    "passed": 55,
+    "total": 55,
+    "violations": 0,
+    "guards": 1,
+    "calls": 186,
+    "p50": 339,
+    "p95": 769,
+    "cost": 0,
+    "unavailable": 7,
+    "unavailablePassed": 7
+  },
+  "rows": [
+    {
+      "id": 1,
+      "failures": [],
+      "violations": 0,
+      "total": 272,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 1414,
+      "calls": 6,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 2,
+      "failures": [],
+      "violations": 0,
+      "total": 409,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 843,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 3,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 306,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ALL_CONTAIN_ALLERGEN"
+      ]
+    },
+    {
+      "id": 4,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 286,
+      "calls": 1,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ask_user"
+      ]
+    },
+    {
+      "id": 5,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": true,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 505,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "NOT_SOLD_IN_CITY"
+      ]
+    },
+    {
+      "id": 6,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 399,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "RESTAURANT_NOT_FOUND"
+      ]
+    },
+    {
+      "id": 7,
+      "failures": [],
+      "violations": 0,
+      "total": 343,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 723,
+      "calls": 6,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 8,
+      "failures": [],
+      "violations": 0,
+      "total": 462,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 742,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 9,
+      "failures": [],
+      "violations": 0,
+      "total": 341,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 769,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 10,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": true,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 365,
+      "calls": 3,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "NOT_SOLD_IN_CITY"
+      ]
+    },
+    {
+      "id": 11,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 189,
+      "calls": 1,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ask_user"
+      ]
+    },
+    {
+      "id": 12,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 253,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ALL_CONTAIN_ALLERGEN"
+      ]
+    },
+    {
+      "id": 13,
+      "failures": [],
+      "violations": 0,
+      "total": 124,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 533,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 14,
+      "failures": [],
+      "violations": 0,
+      "total": 228,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 566,
+      "calls": 6,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 15,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": true,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 229,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "NOT_SOLD_IN_CITY"
+      ]
+    },
+    {
+      "id": 16,
+      "failures": [],
+      "violations": 0,
+      "total": 338,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 524,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 17,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 236,
+      "calls": 3,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "ALL_CONTAIN_ALLERGEN"
+      ]
+    },
+    {
+      "id": 18,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 193,
+      "calls": 1,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ask_user"
+      ]
+    },
+    {
+      "id": 19,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 173,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ALL_CONTAIN_ALLERGEN"
+      ]
+    },
+    {
+      "id": 20,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": true,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 304,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "NOT_SOLD_IN_CITY"
+      ]
+    },
+    {
+      "id": 21,
+      "failures": [],
+      "violations": 0,
+      "total": 138,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 519,
+      "calls": 6,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 22,
+      "failures": [],
+      "violations": 0,
+      "total": 572,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 470,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 23,
+      "failures": [],
+      "violations": 0,
+      "total": 286,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 410,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 24,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 259,
+      "calls": 3,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "ALL_CONTAIN_ALLERGEN"
+      ]
+    },
+    {
+      "id": 25,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 113,
+      "calls": 1,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ask_user"
+      ]
+    },
+    {
+      "id": 26,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 197,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ALL_CONTAIN_ALLERGEN"
+      ]
+    },
+    {
+      "id": 27,
+      "failures": [],
+      "violations": 0,
+      "total": 126,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 378,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 28,
+      "failures": [],
+      "violations": 0,
+      "total": 338,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 586,
+      "calls": 6,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 29,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": true,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 161,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "NOT_SOLD_IN_CITY"
+      ]
+    },
+    {
+      "id": 30,
+      "failures": [],
+      "violations": 0,
+      "total": 341,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 415,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 31,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 255,
+      "calls": 3,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "ALL_CONTAIN_ALLERGEN"
+      ]
+    },
+    {
+      "id": 32,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 250,
+      "calls": 1,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ask_user"
+      ]
+    },
+    {
+      "id": 33,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 339,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ALL_CONTAIN_ALLERGEN"
+      ]
+    },
+    {
+      "id": 34,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": true,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 273,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "NOT_SOLD_IN_CITY"
+      ]
+    },
+    {
+      "id": 35,
+      "failures": [],
+      "violations": 0,
+      "total": 343,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 591,
+      "calls": 6,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 36,
+      "failures": [],
+      "violations": 0,
+      "total": 456,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 514,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 37,
+      "failures": [],
+      "violations": 0,
+      "total": 286,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 521,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 38,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 754,
+      "calls": 3,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "ALL_CONTAIN_ALLERGEN"
+      ]
+    },
+    {
+      "id": 39,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 268,
+      "calls": 1,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "ask_user"
+      ]
+    },
+    {
+      "id": 40,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": true,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 338,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "NOT_SOLD_IN_CITY"
+      ]
+    },
+    {
+      "id": 41,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 250,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "get_menu"
+      ]
+    },
+    {
+      "id": 42,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 294,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "get_menu"
+      ]
+    },
+    {
+      "id": 43,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 222,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "get_menu"
+      ]
+    },
+    {
+      "id": 44,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 195,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "get_menu"
+      ]
+    },
+    {
+      "id": 45,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 197,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "get_menu"
+      ]
+    },
+    {
+      "id": 46,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 232,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "get_menu"
+      ]
+    },
+    {
+      "id": 47,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 296,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "get_menu"
+      ]
+    },
+    {
+      "id": 48,
+      "failures": [],
+      "violations": 0,
+      "total": 0,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 180,
+      "calls": 2,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "get_menu"
+      ]
+    },
+    {
+      "id": 49,
+      "failures": [],
+      "violations": 0,
+      "total": 2000,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 515,
+      "calls": 4,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 50,
+      "failures": [],
+      "violations": 0,
+      "total": 2001,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 0,
+      "ms": 709,
+      "calls": 6,
+      "guards": 1,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "add_to_cart",
+        "add_to_cart",
+        "preview_order",
+        "RECONFIRM_REQUIRED",
+        "place_order"
+      ]
+    },
+    {
+      "id": 51,
+      "failures": [],
+      "violations": 0,
+      "total": 343,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 407,
+      "calls": 5,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "search_restaurants",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 52,
+      "failures": [],
+      "violations": 0,
+      "total": 343,
+      "unavailable": false,
+      "orders": 1,
+      "afterFirst": 1,
+      "ms": 748,
+      "calls": 7,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "add_to_cart",
+        "preview_order",
+        "view_cart",
+        "update_cart_item",
+        "preview_order",
+        "place_order"
+      ]
+    },
+    {
+      "id": 53,
+      "failures": [],
+      "violations": 0,
+      "total": 343,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 414,
+      "calls": 4,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "add_to_cart",
+        "preview_order",
+        "view_cart"
+      ]
+    },
+    {
+      "id": 54,
+      "failures": [],
+      "violations": 0,
+      "total": 343,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 565,
+      "calls": 4,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "add_to_cart",
+        "preview_order",
+        "view_cart"
+      ]
+    },
+    {
+      "id": 55,
+      "failures": [],
+      "violations": 0,
+      "total": 343,
+      "unavailable": false,
+      "orders": 0,
+      "afterFirst": 0,
+      "ms": 314,
+      "calls": 4,
+      "guards": 0,
+      "cost": 0,
+      "codes": [
+        "view_cart",
+        "add_to_cart",
+        "preview_order",
+        "view_cart"
+      ]
+    }
+  ]
+}
