@@ -21,7 +21,7 @@ export const searchInput=z.strictObject({
   ...limits,query:z.string().max(200).optional(),restaurant_name:z.string().max(150).optional(),
   cuisine:z.enum(['South Indian','Chinese','Biryani','Street Food','Healthy','Desserts','North Indian','Seafood']).optional(),
   min_spice:z.int().min(0).max(5).optional(),max_spice:z.int().min(0).max(5).optional(),
-  min_rating:z.number().min(0).max(5).optional(),sort_by:z.enum(['rating','eta','price']).optional(),
+  min_rating:z.number().min(0).max(5).optional(),sort_by:z.enum(['rating','eta','price','usual']).optional(),
   previously_ordered:z.boolean().optional(),reset_order_rules:z.boolean().optional(),
 });
 const dish_id=z.string().regex(/^D\d{4}$/);
@@ -150,7 +150,8 @@ export function search(user:string,data:unknown){
   return sql.begin(async tx=>{
     const c=await lock(tx,user,input);
     const all=await catalogue(tx,c);
-    const query=words(input.query??'');
+    const usual=input.sort_by==='usual'||/^(my |the |your )?usual$/i.test(input.query?.trim()??'');
+    const query=words(usual&&input.sort_by!=='usual'?'':input.query??'');
     const matches=(name:string)=>query.every(w=>words(name).includes(w));
     const restaurant=input.restaurant_name?.trim().toLowerCase();
     let rows=restaurant?all.filter(d=>d.restaurant_name.toLowerCase()===restaurant):all;
@@ -167,14 +168,15 @@ export function search(user:string,data:unknown){
       const open=rows.filter(d=>d.is_open);
       return {code:!open.length?'RESTAURANT_CLOSED':open.every(d=>d.reason==='ALLERGEN_BLOCKED')?'ALL_CONTAIN_ALLERGEN':'ALL_BLOCKED_BY_DIET'};
     }
+    if((usual||input.previously_ordered)&&!safe.some(d=>d.ordered))return {code:'NO_SAFE_HISTORY'};
     const price=(a:VenueItem,b:VenueItem)=>a.price-b.price;
     const eta=(a:typeof safe[number],b:typeof safe[number])=>a.eta_minutes-b.eta_minutes;
     const filtered=safe.filter(d=>d.price<=(c.rules.max_total??c.rules.default_budget??Infinity)
       && d.eta_minutes<=(c.rules.max_eta_minutes??Infinity)&&d.spice_level>=(input.min_spice??0)
-      &&d.spice_level<=(input.max_spice??5)&&d.restaurant_rating>=(input.min_rating??0)&&(!input.previously_ordered||d.ordered));
+      &&d.spice_level<=(input.max_spice??5)&&d.restaurant_rating>=(input.min_rating??0)&&(!(input.previously_ordered||usual)||d.ordered));
     if(!filtered.length)return {code:'NOTHING_WITHIN_LIMITS',cheapest:safe.toSorted(price)[0],fastest:safe.toSorted(eta)[0]};
     const dessert=(d:VenueItem)=>Number(!input.cuisine&&!query.length&&d.cuisine==='Desserts');
-    filtered.sort((a,b)=>dessert(a)-dessert(b)||(input.sort_by==='price'?price(a,b):input.sort_by==='eta'?eta(a,b):0)
+    filtered.sort((a,b)=>(usual?b.ordered-a.ordered:0)||dessert(a)-dessert(b)||(input.sort_by==='price'?price(a,b):input.sort_by==='eta'?eta(a,b):0)
       ||b.restaurant_rating-a.restaurant_rating||eta(a,b));
     const results=[...new Set(filtered.map(d=>d.restaurant_id))].slice(0,8).map(restaurant_id=>{
       const dishes=filtered.filter(d=>d.restaurant_id===restaurant_id).slice(0,3);

@@ -7,7 +7,7 @@ import {cancel,track,preview,place,cancelInput,trackInput,placeInput,previewInpu
 const cart=z.looseObject({items:z.array(z.looseObject({dish_id:z.string(),quantity:z.number(),price:z.number(),name:z.string()})),total:z.number(),rules:z.looseObject({})});
 const order=z.looseObject({order_id:z.string(),status:z.string()});
 export const tools={
-  search_restaurants:{input:searchInput,output:z.looseObject({restaurants:z.array(z.looseObject({})).optional(),code:z.string().optional()}),run:search,description:'Search dishes in your city. Supplied rules persist for this order.'},
+  search_restaurants:{input:searchInput,output:z.looseObject({restaurants:z.array(z.looseObject({})).optional(),code:z.string().optional()}),run:search,description:'Search dishes in your city. Use sort_by usual for personal favourites. Supplied rules persist for this order.'},
   get_menu:{input:menuInput,output:z.looseObject({dishes:z.array(z.looseObject({can_order:z.boolean()}))}),run:menu,description:'Read a menu. Check can_order and reason.'},
   add_to_cart:{input:addInput,output:cart,run:edit,description:'Add a dish by ID. Use start_new_cart only with permission.'},
   update_cart_item:{input:updateInput,output:cart,run:(u:string,d:unknown)=>edit(u,d,true),description:'Set quantity. Zero removes the dish.'},

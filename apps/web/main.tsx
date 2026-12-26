@@ -89,7 +89,7 @@ function App(){
     await api('cart/items',{dish_id,quantity},quantity===undefined?'POST':'PATCH');await refresh();
   });
   async function browse(query:string){
-    const response=z.object({restaurants:z.array(z.object({dishes:z.array(z.object({dish_id:z.string(),name:z.string(),price:z.number()}))})).optional(),code:z.string().optional()}).parse(await api('restaurants?query='+encodeURIComponent(query)));
+    const response=z.object({restaurants:z.array(z.object({dishes:z.array(z.object({dish_id:z.string(),name:z.string(),price:z.number()}))})).optional(),code:z.string().optional()}).parse(await api(query==='Desserts'?'restaurants?cuisine=Desserts':'restaurants?query='+encodeURIComponent(query)));
     found(response.restaurants?.flatMap(r=>r.dishes).slice(0,6)??[]);
     if(response.code)setError(response.code.replaceAll('_',' '));
   }
@@ -171,7 +171,7 @@ function App(){
         <div className="row"><strong>✦ Genie</strong><span>{p?.city} · {p?.diet}</span></div>
         <div className="messages" aria-live="polite">
           {!s.recent.length&&<div className="empty"><Bowl/><h2>What are you craving?</h2><p>Tell me what sounds good, or search the menu.</p>
-          {['Dosa','Chicken biryani','Paneer','Desserts'].map(q=><button key={q} onClick={()=>run(()=>browse(q))}>{q}</button>)}</div>}
+          {['My usual','Dosa','Chicken biryani','Paneer','Desserts'].map(q=><button key={q} onClick={()=>run(()=>browse(q))}>{q}</button>)}</div>}
           {s.recent.map(({role,content},i)=>{
             const q=question.safeParse(content);
             if(role==='tool')return null;
