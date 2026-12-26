@@ -6,7 +6,7 @@ Design: `ARCHITECTURE.md`. Agent rules: `AGENTS.md`. Prompts to paste: `PROMPT.m
 |---|---|---|---|
 | 0 | Empty project that builds and tests | `main` | done |
 | 1 | Database filled from the dataset | `phase-1` | done |
-| 2 | Search, ETA, safety guard, cart | `phase-2` | todo |
+| 2 | Search, ETA, safety guard, cart | `phase-2` | done |
 | 3 | Confirmation, orders, simulator | `phase-3` | todo |
 | 4 | Login, REST API, eval token, MCP server | `phase-4` | todo |
 | 5 | **Live on the internet, MCP tested** | `phase-5` | todo |
