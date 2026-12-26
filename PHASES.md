@@ -13,7 +13,7 @@ Design: `ARCHITECTURE.md`. Agent rules: `AGENTS.md`. Prompts to paste: `PROMPT.m
 | 6 | Genie agent with Hinglish (no UI) | `phase-6` | done |
 | 7 | Genie web app with voice | `phase-7` | done |
 | 8 | Evals and final README | `phase-8` | done |
-| 9 | Extras | `phase-9-usual`, `phase-9-meal`, `phase-9-approval`, `phase-9-group` | review |
+| 9 | Extras | `phase-9-usual`, `phase-9-meal`, `phase-9-approval`, `phase-9-group` | done |
 
 Status: `todo` → `review` (set by the agent) → `done` (set by the owner after merging).
 
