@@ -11,7 +11,7 @@ Design: `ARCHITECTURE.md`. Agent rules: `AGENTS.md`. Prompts to paste: `PROMPT.m
 | 4 | Login, REST API, eval token, MCP server | `phase-4` | done |
 | 5 | Local Docker release verified, public deployment pending by owner request | `phase-5` | done |
 | 6 | Genie agent with Hinglish (no UI) | `phase-6` | done |
-| 7 | Genie web app with voice | `phase-7` | todo |
+| 7 | Genie web app with voice | `phase-7` | done |
 | 8 | Evals and final README | `phase-8` | todo |
 | 9 | Extras | `phase-9` | todo |
 
