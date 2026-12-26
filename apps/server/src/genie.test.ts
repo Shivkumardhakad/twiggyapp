@@ -83,6 +83,8 @@ it('refuses prawn curry for shellfish allergy even after a model reset',async()=
   expect(await count(user)).toBe(0);
 });
 it('streams authenticated chat through MCP and fails safely without an API key',async()=>{
+  const router=process.env.OPENROUTER_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
   const old=process.env.OPENAI_API_KEY;
   delete process.env.OPENAI_API_KEY;
   try{
@@ -105,10 +107,15 @@ it('streams authenticated chat through MCP and fails safely without an API key',
     expect(reply.role).toBe('assistant');
     expect(reply.content).toMatch(/search/i);
     expect(stream).toContain(reply.content);
-  }finally{if(old!=null)process.env.OPENAI_API_KEY=old}
+  }finally{
+    if(router!=null)process.env.OPENROUTER_API_KEY=router;
+    if(old!=null)process.env.OPENAI_API_KEY=old;
+  }
 });
 
 it('helps and searches through MCP without a key but never edits the cart or places an order',async()=>{
+  const router=process.env.OPENROUTER_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
   const old=process.env.OPENAI_API_KEY;
   delete process.env.OPENAI_API_KEY;
   try{
@@ -129,7 +136,10 @@ it('helps and searches through MCP without a key but never edits the cart or pla
     await chat('haan');
     expect(await count(u)).toBe(0);
     expect(await sql`select 1 from cart_items i join carts c on c.id=i.cart_id where c.user_id=${u}`).toHaveLength(0);
-  }finally{if(old!=null)process.env.OPENAI_API_KEY=old}
+  }finally{
+    if(router!=null)process.env.OPENROUTER_API_KEY=router;
+    if(old!=null)process.env.OPENAI_API_KEY=old;
+  }
 });
 
 it('restores a confirmation and streams cart changes to its owner',async()=>{
@@ -148,4 +158,45 @@ it('restores a confirmation and streams cart changes to its owner',async()=>{
     await notify.call(u,'update_cart_item',{dish_id:'D0001',quantity:2});
     expect(seen).toEqual(['cart']);
   }finally{off()}
+});
+
+it('uses only free OpenRouter models, executes a streamed search via MCP and reports zero cost',async()=>{
+  const user=await fixture();
+  const original=globalThis.fetch;
+  const old=process.env.OPENROUTER_API_KEY;
+  const direct=process.env.OPENAI_API_KEY;
+  process.env.OPENROUTER_API_KEY='mock-router';
+  process.env.OPENAI_API_KEY='mock-direct';
+  const calls:string[]=[];
+  const events:Record<string,unknown>[]=[];
+  globalThis.fetch=async(input,init)=>{
+    const target=new URL(input instanceof Request?input.url:String(input));
+    if(target.origin===new URL(url).origin)return original(input,init);
+    if(target.href!=='https://openrouter.ai/api/v1/chat/completions'||
+      new Headers(init?.headers).get('authorization')!=='Bearer mock-router')throw Error('Unexpected provider');
+    const body=JSON.parse(String(init?.body));
+    calls.push(body.model);
+    if(calls.length===1)return new Response('{}',{status:503});
+    if(body.tools.some((t:{function:{name:string}})=>t.function.name==='place_order'))throw Error('Unsafe tool');
+    const search=calls.length===2;
+    const delta=search?{tool_calls:[{index:0,id:'search1',type:'function',
+      function:{name:'search_restaurants',arguments:'{"query":"dosa"}'}}]}:{content:'Found dosa.'};
+    const chunk={id:'mock',model:body.model,created:1,choices:[{index:0,delta,finish_reason:search?'tool_calls':'stop'}],
+      usage:{prompt_tokens:100,completion_tokens:20,total_tokens:120}};
+    return new Response('data: '+JSON.stringify(chunk)+'\n\ndata: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
+  };
+  try{
+    await turn(user,'Show me a breakfast option nearby',url,e=>events.push(e));
+    const primary='nvidia/nemotron-3-ultra-550b-a55b:free';
+    expect(calls).toEqual([primary,'openrouter/free',primary]);
+    expect(events).toContainEqual(expect.objectContaining({type:'tool_result',name:'search_restaurants'}));
+    expect(events).toContainEqual({type:'text',text:'Found dosa.'});
+    expect(events).toContainEqual(expect.objectContaining({type:'usage',cost_usd:0}));
+    expect(JSON.stringify(events)).not.toContain('mock-router');
+    expect(await count(user)).toBe(0);
+  }finally{
+    globalThis.fetch=original;
+    if(old==null)delete process.env.OPENROUTER_API_KEY;else process.env.OPENROUTER_API_KEY=old;
+    if(direct==null)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=direct;
+  }
 });

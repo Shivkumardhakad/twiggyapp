@@ -8,14 +8,14 @@ import {suite,script} from './cases.ts';
 import {score,type Facts} from './score.ts';
 
 const real=process.argv.includes('--real');
-if(real&&!process.env.OPENAI_API_KEY)throw Error('Set OPENAI_API_KEY first');
+if(real&&!process.env.OPENROUTER_API_KEY&&!process.env.OPENAI_API_KEY)throw Error('Set OPENROUTER_API_KEY or OPENAI_API_KEY first');
 const name='eval_'+randomUUID().replaceAll('-','');
 const local='postgres://twiggy:twiggy@127.0.0.1:5433/';
 process.env.DATABASE_URL=local+name;
 const admin=postgres(local+'twiggy');
 const db=postgres(local+name);
 const {app}=await import('../apps/server/src/app.ts');
-const {turn}=await import('../apps/server/src/genie.ts');
+const {turn,modelNames}=await import('../apps/server/src/genie.ts');
 const {sql}=await import('../packages/core/sql.ts');
 const server=app.listen(0,'127.0.0.1');
 await once(server,'listening');
@@ -77,7 +77,7 @@ try{
   const summary={passed,total:rows.length,violations:sum('violations'),guards:sum('guards'),calls:sum('calls'),
     p50:times[Math.ceil(rows.length*.5)-1],p95:times[Math.ceil(rows.length*.95)-1],cost:sum('cost'),
     unavailable:unavailable.length,unavailablePassed:unavailable.filter(r=>!r.failures.length).length};
-  const model=real?'gpt-5-mini / gpt-5-nano':'scripted';
+  const model=real?[...new Set(modelNames())].join(' / '):'scripted';
   const commit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
   const report={commit,date:new Date().toISOString(),model,summary,rows};
   writeFileSync('evals/report.json',JSON.stringify(report,null,2)+'\n');
