@@ -187,7 +187,7 @@ it('uses only free OpenRouter models, executes a streamed search via MCP and rep
   };
   try{
     await turn(user,'Show me a breakfast option nearby',url,e=>events.push(e));
-    const primary='nvidia/nemotron-3-ultra-550b-a55b:free';
+    const primary='google/gemma-4-31b-it:free';
     expect(calls).toEqual([primary,'openrouter/free',primary]);
     expect(events).toContainEqual(expect.objectContaining({type:'tool_result',name:'search_restaurants'}));
     expect(events).toContainEqual({type:'text',text:'Found dosa.'});

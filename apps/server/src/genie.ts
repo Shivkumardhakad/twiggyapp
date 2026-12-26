@@ -16,7 +16,7 @@ export type Step={name:string,input:Event}|{text:string,streamed?:boolean};
 type Context={names:string[],prompt:string,emit:Emit};
 type Model=(context:Context)=>Promise<Step>;
 
-const freeModels=['nvidia/nemotron-3-ultra-550b-a55b:free','openrouter/free'];
+const freeModels=['google/gemma-4-31b-it:free','openrouter/free'];
 export function modelNames(){
   return process.env.OPENROUTER_API_KEY?freeModels:['gpt-5-mini','gpt-5-mini','gpt-5-nano'];
 }
