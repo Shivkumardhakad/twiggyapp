@@ -6,6 +6,7 @@ const strings=z.array(z.string());
 const profile=z.object({city:z.string(),address:z.string(),diet:z.string(),allergens:strings,
   unverified_allergens:strings,default_budget:z.number().nullable(),lat:z.number(),lng:z.number()});
 const dish=z.object({dish_id:z.string(),name:z.string(),price:z.number()});
+const menu=z.object({restaurants:z.array(z.object({dishes:z.array(dish)})).optional(),code:z.string().optional()});
 const items=z.array(dish.extend({quantity:z.number()}));
 const cart=z.object({items,total:z.number(),warnings:strings,eta_minutes:z.number()});
 const card=cart.extend({address:z.string(),confirmation_id:z.string(),second:z.boolean().optional()});
@@ -91,12 +92,12 @@ function App(){
   useEffect(()=>{
     // Some browsers return a promise here. React reserves the return value for cleanup.
     end.current?.scrollIntoView({block:'nearest'});
-  },[progress,s?.recent.length,page]);
+  },[progress,s?.recent.length,page,results]);
   const change=(dish_id:string,quantity?:number)=>run(async()=>{
     await api('cart/items',{dish_id,quantity},quantity===undefined?'POST':'PATCH');await refresh();
   });
   async function browse(query:string){
-    const response=z.object({restaurants:z.array(z.object({dishes:z.array(z.object({dish_id:z.string(),name:z.string(),price:z.number()}))})).optional(),code:z.string().optional()}).parse(await api(query==='Desserts'?'restaurants?cuisine=Desserts':'restaurants?query='+encodeURIComponent(query)));
+    const response=menu.parse(await api(query==='Desserts'?'restaurants?cuisine=Desserts':'restaurants?query='+encodeURIComponent(query)));
     found(response.restaurants?.flatMap(r=>r.dishes).slice(0,6)??[]);
     if(response.code)setError(response.code.replaceAll('_',' '));
   }
@@ -116,11 +117,21 @@ function App(){
           const lines=buffer.split('\n\n');buffer=lines.pop()!;
           for(const line of lines){
             const event=z.looseObject({type:z.string(),name:z.string().optional(),text:z.string().optional(),message:z.string().optional()}).parse(JSON.parse(line.slice(6)));
+            if(event.type==='tool_start'&&event.name==='search_restaurants')show('Searching the menu…');
             if(event.type==='text'){
               reply+=event.text;show(reply);
               if(event.dishes)found(z.array(dish).parse(event.dishes));
             }
-            if(event.type==='tool_result')setTrace(t=>[...t,(event.name??'').replaceAll('_',' ')+' · '+String(z.looseObject({code:z.string().optional()}).parse(event.result).code??'OK')]);
+            if(event.type==='tool_result'){
+              const result=menu.parse(event.result);
+              if(event.name==='view_cart'&&!reply)show('Checking your request… Free AI can take a few seconds.');
+              setTrace(t=>[...t,(event.name??'').replaceAll('_',' ')+' · '+(result.code??'OK')]);
+              if(event.name==='search_restaurants'){
+                const dishes=result.restaurants?.flatMap(r=>r.dishes).slice(0,6)??[];
+                found(dishes);
+                if(!reply)show(dishes.length?'Menu ready. Finishing your reply…':'Checking for alternatives…');
+              }else if(event.name==='add_to_cart'||event.name==='update_cart_item')found([]);
+            }
             if(event.type==='question')reply=question.parse(event).question;
             if(event.type==='error')setError(event.message??String(event.code));
           }

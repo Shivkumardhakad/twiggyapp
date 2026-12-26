@@ -4,7 +4,7 @@ import {streamText,tool,type ToolSet} from 'ai';
 import {z} from 'zod';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createToken,limit} from '../../../packages/core/auth.ts';
-import {clearYes,conversation,exclusions,remember,reserve,saveState,type Card} from '../../../packages/core/conversation.ts';
+import {clearYes,conversation,exclusions,remember,reserve,saveState,suggestionBudget,type Card} from '../../../packages/core/conversation.ts';
 import {tools,type Tool} from '../../../packages/core/tools.ts';
 import {fail,Refusal} from '../../../packages/core/sql.ts';
 
@@ -41,7 +41,7 @@ async function modelStep({names,prompt,emit}:Context):Promise<Step>{
     try{
       const result=streamText({model:provider.chat(model),system,prompt,tools:available,maxRetries:0,
         providerOptions:{openai:{parallelToolCalls:false,strictJsonSchema:false,...(key?{}:{reasoningEffort:'low'})}},
-        maxOutputTokens:1600,abortSignal:AbortSignal.timeout(45000),onError:()=>{}});
+        maxOutputTokens:1600,abortSignal:AbortSignal.timeout(key?(i===0?8000:30000):45000),onError:()=>{}});
       for await(const chunk of result.textStream){
         text+=chunk;
         emit({type:'text',text:chunk});
@@ -63,7 +63,18 @@ async function modelStep({names,prompt,emit}:Context):Promise<Step>{
   return fail('MODEL_UNAVAILABLE');
 }
 const dish=z.object({dish_id:z.string(),name:z.string(),price:z.number()});
-const matches=z.object({restaurants:z.array(z.object({dishes:z.array(dish)})).optional()});
+const matches=z.object({restaurants:z.array(z.object({dishes:z.array(dish)})).optional(),
+  rules:z.object({max_total:z.number().nullish()}).optional()});
+function menuReply(raw:unknown){
+  const result=matches.parse(raw);
+  const dishes=result.restaurants?.flatMap(r=>r.dishes).slice(0,6)??[];
+  const max=result.rules?.max_total;
+  const first=dishes[0];
+  const text=first
+    ?(max==null?'Menu options':`₹${max} tak ke options`)+` · ${first.name} (₹${first.price}). Tap + Add to choose a dish.`
+    :'No matching dishes returned. Try another search or check your cart limits.';
+  return {text,dishes};
+}
 async function limitedReply(message:string,search:(query:string)=>Promise<Event>){
   const query=message.toLowerCase().replace(/[?!.]+$/,'').trim()
     .replace(/^(?:search(?: for)?|find|show me|i want|mujhe|muje)\s+/,'')
@@ -103,6 +114,11 @@ export async function turn(user:string,raw:string,url:string,emit:Emit,model:Mod
         return body;
       }
       await save('user',message);
+      async function replyWithMenu(result:unknown){
+        const reply=menuReply(result);
+        await save('assistant',reply.text);
+        emit({type:'text',...reply});
+      }
       const previous=state.card;
       await saveState(state.id,state.asked);
       if(previous&&clearYes(message)){
@@ -119,6 +135,11 @@ export async function turn(user:string,raw:string,url:string,emit:Emit,model:Mod
         return;
       }
       const cart=await invoke('view_cart');
+      const budget=suggestionBudget(message);
+      if(budget!==undefined){
+        const result=await invoke('search_restaurants',{max_total:budget,sort_by:'meal'});
+        return await replyWithMenu(result);
+      }
       const allergies=exclusions(message);
       if(allergies.length)await invoke('search_restaurants',{exclude_allergens:allergies});
       if(model===modelStep&&process.env.OPENROUTER_API_KEY&&/^(hi|hello|hey|namaste|help)[!?.]*$/i.test(message)){
@@ -141,7 +162,35 @@ export async function turn(user:string,raw:string,url:string,emit:Emit,model:Mod
         if(!asked)names.push('ask_user');
         const prompt=JSON.stringify({recent:state.recent,cart,message,trace});
         if(Buffer.byteLength(prompt)>140000)fail('CONTEXT_LIMIT','Try a more specific query.');
-        const step=await model({names,prompt,emit});
+        let step:Step;
+        let question:z.infer<typeof ask>|undefined;
+        try{
+          step=await model({names,prompt,emit});
+          if('name' in step&&names.includes(step.name)){
+            if(step.name==='ask_user')question=ask.parse(step.input);
+            if(step.name==='search_restaurants'||step.name==='add_to_cart'){
+              const values=z.array(z.string()).parse(step.input.exclude_allergens??[]);
+              step.input.exclude_allergens=[...new Set([...values,...allergies])];
+            }
+          }
+        }catch(e){
+          const latest=trace.at(-1);
+          if(e instanceof z.ZodError||(e instanceof Refusal&&e.code==='MODEL_UNAVAILABLE')){
+            if(latest?.name==='search_restaurants')return await replyWithMenu(latest.result);
+            if(!latest){
+              const query=message.match(/^(?:(?:mujhe|muje|show me|find|search for) )?([a-z]+(?: [a-z]+){0,2}?)(?: chahiye| dikhao)?[.!?]*$/i)?.[1];
+              if(query){
+                const result=await invoke('search_restaurants',{query});
+                if(result.restaurants)return await replyWithMenu(result);
+              }
+              const text='AI chat is temporarily unavailable. Try Search with a dish name like “dosa” or send “₹300 mein kuch achha”.';
+              await save('assistant',text);
+              emit({type:'text',text});
+              return;
+            }
+          }
+          throw e;
+        }
         if('text' in step){
           if(!step.streamed)emit({type:'text',text:step.text});
           await save('assistant',step.text);
@@ -150,16 +199,12 @@ export async function turn(user:string,raw:string,url:string,emit:Emit,model:Mod
         }
         const {name,input}=step;
         if(!names.includes(name)){emit({type:'error',code:'TOOL_NOT_ALLOWED'});return}
-        if(name==='ask_user'){
-          const question=ask.parse(input);
+        if(question){
           await saveState(state.id,true);
           await save('assistant',question);
           emit({type:'tool_result',name,result:{asked:true}});
           emit({...question,type:'question'});
           return;
-        }
-        if(name==='search_restaurants'||name==='add_to_cart'){
-          input.exclude_allergens=[...new Set([...z.array(z.string()).parse(input.exclude_allergens??[]),...allergies])];
         }
         const result=await invoke(name as Tool,input);
         trace.push({name,result});

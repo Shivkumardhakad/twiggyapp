@@ -4,6 +4,13 @@ import {normalize} from './commerce.ts';
 
 const yes=new Set(['yes','ok','ok go ahead','haan','haan kar do','haan bhai kar do','theek hai','confirm']);
 export const clearYes=(message:string)=>yes.has(message.trim().toLowerCase().replace(/\s+/g,' '));
+// Only shortcut complete, generic suggestion requests. Extra conditions need the agent.
+export function suggestionBudget(message:string){
+  const text=message.toLowerCase().replace(/\s+/g,' ').replace(/[?.!]+$/,'').trim();
+  const amount=/^(?:muj?h?e )?(?:₹|rs\.? ?)?(\d{1,7}) ?(?:rupees|rs|rupaye)? ?(?:mein|me|main|ke andar) kuch(?: (?:ac+ha|achha|badhiya))?(?: kh?ana)?(?: hai| batao| dikhao| chahiye| suggest karo)?$/.exec(text)
+    ?? /^(?:suggest|show me|find) (?:something|food|a meal)(?: good)? (?:under|within) (?:₹|rs\.? ?)?(\d{1,7})(?: rupees| rs)?$/.exec(text);
+  return amount?Number(amount[1]):undefined;
+}
 export function exclusions(message:string){
   const names='peanuts?|moongfali|milk|dairy|nuts?|tree nuts?|seafood|shellfish|fish|kaju|soy|eggs?|gluten|sesame|cashews?';
   const found=[];

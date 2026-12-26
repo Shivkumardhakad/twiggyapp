@@ -200,3 +200,64 @@ it('uses only free OpenRouter models, executes a streamed search via MCP and rep
     if(direct==null)delete process.env.OPENAI_API_KEY;else process.env.OPENAI_API_KEY=direct;
   }
 });
+
+it('answers a simple Hinglish budget request through MCP even with models offline',async()=>{
+  const u=await fixture();
+  await sql`update profiles set diet='veg' where user_id=${u}`;
+  const events:Record<string,unknown>[]=[];
+  await turn(u,'muje 300 rupees main kuch accha kana hai',url,e=>events.push(e),async()=>{
+    throw Error('No model request needed');
+  });
+  const reply=events.find(e=>e.type==='text');
+  expect(reply?.text).toContain('₹300');
+  const items=reply?.dishes as {price:number}[];
+  expect(items.length).toBeGreaterThan(0);
+  expect(items.every(d=>d.price<=300)).toBe(true);
+  expect(events.some(e=>e.name==='add_to_cart')).toBe(false);
+});
+it('keeps the current MCP results when the follow-up model fails, without suggesting near misses',async()=>{
+  const {Refusal}=await import('../../../packages/core/sql.ts');
+  const {conversation}=await import('../../../packages/core/conversation.ts');
+  for(const max_total of [300,1]){
+    const u=await fixture();
+    let searched=false;
+    const events:Record<string,unknown>[]=[];
+    await turn(u,'suggest breakfast',url,e=>events.push(e),async()=>{
+      if(searched)throw new Refusal('MODEL_UNAVAILABLE');
+      searched=true;
+      return {name:'search_restaurants',input:{max_total}};
+    });
+    const reply=events.find(e=>e.type==='text');
+    expect(reply?.text).toBeTruthy();
+    expect((await conversation(u)).recent.at(-1)?.content).toEqual(reply?.text);
+    const dishes=reply?.dishes as {price:number}[];
+    if(max_total===1)expect(dishes).toEqual([]);
+    else{
+      expect(dishes.length).toBeGreaterThan(0);
+      expect(dishes.every(d=>d.price<=300)).toBe(true);
+    }
+    expect(await count(u)).toBe(0);
+  }
+});
+
+it('responds when both providers fail before search and avoids guessing complex requests',async()=>{
+  const {Refusal}=await import('../../../packages/core/sql.ts');
+  const u=await fixture();
+  for(const message of ['mujhe dosa chahiye','Bengaluru mein veg dosa search karo aur ek option ka naam aur price batao. Cart mein kuch add mat karna.','place my order now']){
+    const events:Record<string,unknown>[]=[];
+    await turn(u,message,url,e=>events.push(e),async()=>{throw new Refusal('MODEL_UNAVAILABLE')});
+    const reply=events.find(e=>e.type==='text');
+    expect(reply?.text).toBeTruthy();
+    if(message==='mujhe dosa chahiye'){
+      expect(reply?.text).toMatch(/dosa/i);
+      expect(events.some(e=>e.name==='search_restaurants')).toBe(true);
+    }else expect(reply?.text).toMatch(/search/i);
+    expect(await count(u)).toBe(0);
+  }
+});
+
+it('keeps menu results when a model follows search with an invalid question',async()=>{
+  const events=await send(await fixture(),'show dosa',{name:'search_restaurants',input:{query:'dosa'}},
+    {name:'ask_user',input:{question:'Anything else?',choices:[]}});
+  expect(events).toContainEqual(expect.objectContaining({type:'text',text:expect.stringMatching(/dosa/i)}));
+});
