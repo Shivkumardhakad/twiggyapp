@@ -87,7 +87,10 @@ function App(){
     source.onmessage=update;source.onopen=update;
     return ()=>source.close();
   },[p]);
-  useEffect(()=>end.current?.scrollIntoView({block:'nearest'}),[progress,s?.recent.length,page]);
+  useEffect(()=>{
+    // Some browsers return a promise here. React reserves the return value for cleanup.
+    end.current?.scrollIntoView({block:'nearest'});
+  },[progress,s?.recent.length,page]);
   const change=(dish_id:string,quantity?:number)=>run(async()=>{
     await api('cart/items',{dish_id,quantity},quantity===undefined?'POST':'PATCH');await refresh();
   });
