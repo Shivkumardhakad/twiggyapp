@@ -6,6 +6,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "eval": "node --env-file-if-exists=.env evals/run.ts",
     "genie": "node --env-file-if-exists=.env apps/server/src/cli.ts",
     "db:generate": "pnpm --filter @twiggy/db generate",
     "db:migrate": "node --env-file-if-exists=.env packages/db/src/migrate.ts",
