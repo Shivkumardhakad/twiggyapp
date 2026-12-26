@@ -29,7 +29,7 @@ export function script(message:string,trace:{name:string,result:Record<string,un
     input.query=['chicken biryani','paneer biryani','egg fried rice','prawn curry'].find(d=>q.includes(d))??'';
     if(q.includes('spice house'))input.restaurant_name='Spice House 7';
     if(q.includes('chinese'))input.cuisine='Chinese';
-    if(q.includes('dessert'))input.query='dessert';
+    if(q.includes('dessert'))input.cuisine='Desserts';
     if(q.includes('spicy'))Object.assign(input,{min_spice:3,max_eta_minutes:30});
     if(q.includes('under'))input.max_total=Number(q.match(/under (\d+)/)?.[1]);
     return {name:'search_restaurants',input};
