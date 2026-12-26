@@ -106,3 +106,25 @@ it('reports readiness and returns a request ID',async()=>{
   expect(res.status).toBe(200);
   expect(res.headers.get('x-request-id')).toBeTruthy();
 });
+it('requests human approval for high totals and respects decline',async()=>{
+  const client=new Client({name:'interactive',version:'2'},{versionNegotiation:{mode:{pin:'2026-07-28'}},capabilities:{elicitation:{form:{}}}});
+  let approved=false,requests=0;
+  client.setRequestHandler('elicitation/create',async request=>{
+    requests++;
+    expect(request.params.message).toContain('2058');
+    return approved?{action:'accept' as const,content:{confirm:true}}:{action:'decline' as const};
+  });
+  await client.connect(new StreamableHTTPClientTransport(new URL(base+'/mcp'),{requestInit:{headers:{Authorization:'Bearer '+await token()}}}));
+  try{
+    await client.callTool({name:'add_to_cart',arguments:{dish_id:'D0001',quantity:6}});
+    const p=await client.callTool({name:'preview_order',arguments:{}});
+    const {confirmation_id}=p.structuredContent as Record<string,unknown>;
+    const attempt=()=>client.callTool({name:'place_order',arguments:{confirmation_id}});
+    const denied=await attempt();
+    expect(requests).toBe(1);
+    expect(denied.isError).toBe(true);
+    approved=true;
+    expect((await attempt()).structuredContent).toMatchObject({status:'PLACED'});
+    expect(requests).toBe(2);
+  }finally{await client.close()}
+},30000);

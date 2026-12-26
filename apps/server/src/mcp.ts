@@ -1,4 +1,5 @@
-import {createMcpHandler,McpServer,OAuthError} from '@modelcontextprotocol/server';
+import {createMcpHandler,McpServer,OAuthError,inputRequired,acceptedContent,CLIENT_CAPABILITIES_META_KEY,type ServerContext} from '@modelcontextprotocol/server';
+import {approval,approvedInput} from '../../../packages/core/orders.ts';
 import {toNodeHandler} from '@modelcontextprotocol/node';
 import {hostHeaderValidation,requireBearerAuth} from '@modelcontextprotocol/express';
 import type {Express} from 'express';
@@ -20,8 +21,23 @@ const handler=toNodeHandler(createMcpHandler(({authInfo})=>{
       outputSchema:z.union([t.output,z.object({code:z.string(),message:z.string(),next_step:z.string()})]),
       annotations:{destructiveHint:['place_order','cancel_order','update_cart_item'].includes(name),
         readOnlyHint:['get_menu','view_cart','track_order'].includes(name),openWorldHint:false},
-    },async (data:unknown)=>{
+    },async (data:unknown,ctx:ServerContext)=>{
       try{
+        const envelope=z.looseObject({[CLIENT_CAPABILITIES_META_KEY]:z.looseObject({
+          elicitation:z.looseObject({form:z.looseObject({}).optional()}).optional(),
+        }).optional()}).parse(ctx.mcpReq.envelope??{});
+        const elicit=envelope[CLIENT_CAPABILITIES_META_KEY]?.elicitation;
+        if(name==='place_order'&&elicit&&(elicit.form||!Object.keys(elicit).length)){
+          const prompt=await approval(authInfo.clientId,data);
+          if(prompt){
+            const schema=z.object({confirm:z.boolean()});
+            const responses=ctx.mcpReq.inputResponses;
+            if(!responses)return inputRequired({inputRequests:{[prompt.key]:inputRequired.elicit({
+              message:prompt.message,requestedSchema:schema,
+            })}});
+            data=approvedInput(prompt,acceptedContent(responses,prompt.key,schema)?.confirm);
+          }
+        }
         const text=JSON.stringify(await call(authInfo.clientId,name,data));
         console.log(JSON.stringify({request_id:requests.getStore(),tool:name,code:'OK'}));
         return {content:[{type:'text' as const,text}],structuredContent:JSON.parse(text)};

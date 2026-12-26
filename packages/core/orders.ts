@@ -146,3 +146,23 @@ export async function simulator(){
   await schedule();
   return Object.assign(()=>{generation++;clearTimeout(timer);wake=undefined},{scheduled:!!timer});
 }
+
+// Form-capable clients ask the human directly. The first placement attempt
+// still performs the normal locked checks and records the second-yes gate.
+export async function approval(user:string,data:unknown){
+  const input=placeInput.parse(data);
+  const id=input.confirmation_id;
+  if(!z.uuid().safeParse(id).success)return;
+  const [row]=await sql`select total,reconfirm_requested_at from confirmations where id=${id} and user_id=${user}
+    and total>2000 and used_at is null and invalidated_at is null and expires_at>now()`;
+  if(!row)return;
+  if(!row.reconfirm_requested_at){
+    try{await place(user,{confirmation_id:id})}
+    catch(e){if(!(e instanceof Refusal&&e.code==='RECONFIRM_REQUIRED'))throw e}
+  }
+  return {key:'approve_'+id,id,total:Number(row.total),message:'Approve this simulated order for ₹'+row.total+'?'};
+}
+export function approvedInput(prompt:NonNullable<Awaited<ReturnType<typeof approval>>>,accepted:unknown){
+  if(accepted!==true)fail('RECONFIRM_REQUIRED','Approval declined. No order was placed.');
+  return {confirmation_id:prompt.id,reconfirm_total:prompt.total};
+}
