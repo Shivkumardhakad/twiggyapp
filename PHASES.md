@@ -8,7 +8,7 @@ Design: `ARCHITECTURE.md`. Agent rules: `AGENTS.md`. Prompts to paste: `PROMPT.m
 | 1 | Database filled from the dataset | `phase-1` | done |
 | 2 | Search, ETA, safety guard, cart | `phase-2` | done |
 | 3 | Confirmation, orders, simulator | `phase-3` | done |
-| 4 | Login, REST API, eval token, MCP server | `phase-4` | todo |
+| 4 | Login, REST API, eval token, MCP server | `phase-4` | done |
 | 5 | **Live on the internet, MCP tested** | `phase-5` | todo |
 | 6 | Genie agent with Hinglish (no UI) | `phase-6` | todo |
 | 7 | Genie web app with voice | `phase-7` | todo |
