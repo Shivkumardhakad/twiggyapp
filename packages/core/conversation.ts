@@ -4,6 +4,15 @@ import {normalize} from './commerce.ts';
 
 const yes=new Set(['yes','ok','ok go ahead','haan','haan kar do','haan bhai kar do','theek hai','confirm']);
 export const clearYes=(message:string)=>yes.has(message.trim().toLowerCase().replace(/\s+/g,' '));
+// Match the entire request so a new allergy, price or quantity isn't silently skipped.
+export function wantsAlternatives(message:string,hasPreview:boolean){
+  const text=message.toLowerCase().replace(/[?,!.]+/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/^(?:bhai|please|kya) /,'').replace(/ (?:please|bhai)$/,'');
+  if(hasPreview&&/^(?:something else|something different|kuchh? (?:aur|or|alag))$/.test(text))return false;
+  return /^(?:aur|or) (?:kuchh?|koi(?: options?| dish)?|options?)(?: (?:mil sakth?[ai](?: hai| hain)?|hai|hain|dikhao|batao|suggest karo))?(?: kya)?$/.test(text)
+    || /^kuchh? (?:aur|or|alag)(?: dikhao| batao| hai)?$/.test(text)
+    || /^(?:(?:show|give)(?: me)? )?(?:more(?: options| choices| dishes)?|anything else|something else|other options|any other options|something different)$/.test(text);
+}
 // Only shortcut complete, generic suggestion requests. Extra conditions need the agent.
 export function suggestionBudget(message:string){
   const text=message.toLowerCase().replace(/\s+/g,' ').replace(/[?.!]+$/,'').trim();

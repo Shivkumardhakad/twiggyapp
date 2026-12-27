@@ -261,3 +261,80 @@ it('keeps menu results when a model follows search with an invalid question',asy
     {name:'ask_user',input:{question:'Anything else?',choices:[]}});
   expect(events).toContainEqual(expect.objectContaining({type:'text',text:expect.stringMatching(/dosa/i)}));
 });
+
+it('answers capability questions without a model or cart changes',async()=>{
+  const u=await fixture();
+  for(const message of ['what can you do','what can i do on this app','tum kya kya kar sakthe ho?']){
+    const events=await send(u,message);
+    expect(events).toContainEqual(expect.objectContaining({type:'text',text:expect.stringMatching(/search.*cart.*confirm/i)}));
+    expect(events.some(e=>e.name==='add_to_cart')).toBe(false);
+  }
+});
+it('offers different foods instead of a list of size variants',async()=>{
+  const u=await fixture();
+  await sql`update profiles set diet='veg' where user_id=${u}`;
+  const events=await send(u,'or kuch mil saktha hai kya');
+  const reply=events.find(e=>e.type==='text');
+  if(!reply)throw Error('Missing options');
+  const names=(reply.dishes as {name:string}[]).map(d=>d.name.split(' (')[0]);
+  expect(new Set(names).size).toBeGreaterThan(1);
+  expect(new Set(names).size).toBe(names.length);
+});
+it('answers repeated Hinglish and English follow-ups offline without repeat dishes',async()=>{
+  const u=await fixture();
+  await sql`update profiles set diet='veg',allergens=array['peanut'] where user_id=${u}`;
+  const seen=new Set<string>();
+  for(const message of ['muje 300 rupees main kuch accha kana hai','or kuch mil saktha hai kya','aur kuch dikhao?','anything else?']){
+    const events:Record<string,unknown>[]=[];
+    await turn(u,message,url,e=>events.push(e),async()=>{throw Error('Unexpected model request')});
+    const reply=events.find(e=>e.type==='text');
+    expect(reply?.text).toBeTruthy();
+    const dishes=reply?.dishes as {dish_id:string,price:number}[];
+    if(seen.size<=6)expect(dishes.length).toBeGreaterThan(0);
+    for(const d of dishes){
+      expect(seen.has(d.dish_id)).toBe(false);
+      expect(d.price).toBeLessThanOrEqual(300);
+      seen.add(d.dish_id);
+      const [row]=await sql`select * from dishes where id=${d.dish_id}`;
+      expect(row.veg_type).toBe('veg');
+      expect([...row.allergens,...row.derived_allergens]).not.toContain('peanut');
+    }
+    expect(events.some(e=>e.name==='search_restaurants')).toBe(true);
+  }
+  expect(await count(u)).toBe(0);
+});
+it('keeps the limit on follow-up, never treats more choices as yes or drops extra instructions',async()=>{
+  const u=await fixture();
+  await send(u,'dosa',add,preview);
+  const events=await send(u,'aur koi option hai?');
+  expect(events.some(e=>e.name==='search_restaurants')).toBe(true);
+  await send(u,'haan');
+  expect(await count(u)).toBe(0);
+  await send(u,'₹1 mein kuch achha');
+  expect(await send(u,'show me more options')).toContainEqual(expect.objectContaining({type:'text',dishes:[]}));
+  const extra=await send(u,'aur kuch dikhao without peanuts',{text:'Handled extra instructions'});
+  expect(extra).toContainEqual({type:'text',text:'Handled extra instructions'});
+  const [cart]=await sql`select * from carts where user_id=${u} and status='active'`;
+  expect(cart.exclude_allergens).toContain('peanut');
+  expect(cart.max_total).toBe(1);
+});
+
+it('refreshes alternatives with the latest profile and search filters, without replaying resets',async()=>{
+  const u=await fixture();
+  const first=await send(u,'mild South Indian',{name:'search_restaurants',
+    input:{cuisine:'South Indian',max_spice:3,reset_order_rules:true}});
+  expect(first.some(e=>e.type==='tool_result'&&e.name==='search_restaurants')).toBe(true);
+  await sql`update profiles set diet='veg',allergens=array['dairy'] where user_id=${u}`;
+  const {edit}=await import('../../../packages/core/commerce.ts');
+  await edit(u,{dish_id:'D0001',max_total:400});
+  const more=await send(u,'aur kuch mil sakta hai kya?');
+  const search=more.find(e=>e.type==='tool_result'&&e.name==='search_restaurants');
+  expect(search?.result).toMatchObject({rules:{diet:'veg',allergens:['dairy'],max_total:400}});
+  const reply=more.find(e=>e.type==='text');
+  if(!reply)throw Error('Expected a menu reply');
+  for(const d of reply.dishes as {dish_id:string}[]){
+    const [row]=await sql`select d.spice_level,r.cuisine from dishes d join restaurants r on r.id=d.restaurant_id where d.id=${d.dish_id}`;
+    expect(row.cuisine).toBe('South Indian');
+    expect(row.spice_level).toBeLessThanOrEqual(3);
+  }
+});

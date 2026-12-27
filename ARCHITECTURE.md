@@ -349,6 +349,7 @@ Questions use a local `ask_user` tool, not free text. It lets the UI show choice
 ### Reliability
 
 - **Context:** system prompt, `view_cart` (cart, rules, delivery city), recent messages, last search results. "Swap the paneer" resolves against the real cart, not the model's memory.
+- **More options:** A standalone follow-up such as "or kuch mil saktha hai kya" requests a fresh MCP search without spending model quota. Genie keeps the latest chat search's cuisine, spice, rating and sorting filters, broadens beyond the previous dish or restaurant name, and hides dish IDs already shown in that sequence. Core applies the current cart and profile rules again. Genie shows up to six distinct foods per reply and prefers new dishes before offering other sizes.
 - **Swap** = add the new dish, then remove the old one, so a refused add never loses the old item.
 - **LLM failures:** retry with backoff, then a fallback model, then a clear message. All state is in the database, so nothing is lost.
 - **Menu replies:** A simple budget-only suggestion goes straight to MCP search. The web client displays returned dishes as soon as search finishes. If the model becomes unavailable immediately after search, Genie saves a reply from that result. It never uses a previous turn or an over-budget near miss. OpenRouter gets 8 seconds for the primary and 30 for the free fallback per step. Before any model tool call, an outage allows a simple dish lookup or a help reply without editing the cart.

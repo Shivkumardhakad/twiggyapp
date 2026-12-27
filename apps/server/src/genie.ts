@@ -4,7 +4,7 @@ import {streamText,tool,type ToolSet} from 'ai';
 import {z} from 'zod';
 import {setTimeout as delay} from 'node:timers/promises';
 import {createToken,limit} from '../../../packages/core/auth.ts';
-import {clearYes,conversation,exclusions,remember,reserve,saveState,suggestionBudget,type Card} from '../../../packages/core/conversation.ts';
+import {clearYes,conversation,exclusions,remember,reserve,saveState,suggestionBudget,wantsAlternatives,type Card} from '../../../packages/core/conversation.ts';
 import {tools,type Tool} from '../../../packages/core/tools.ts';
 import {fail,Refusal} from '../../../packages/core/sql.ts';
 
@@ -63,8 +63,42 @@ async function modelStep({names,prompt,emit}:Context):Promise<Step>{
   return fail('MODEL_UNAVAILABLE');
 }
 const dish=z.object({dish_id:z.string(),name:z.string(),price:z.number()});
-const matches=z.object({restaurants:z.array(z.object({dishes:z.array(dish)})).optional(),
+const matches=z.object({restaurants:z.array(z.object({restaurant_id:z.string(),name:z.string(),dishes:z.array(dish)})).optional(),
   rules:z.object({max_total:z.number().nullish()}).optional()});
+function chatHelp(message:string){
+  const text=message.toLowerCase().replace(/[!?.]+$/,'').replace(/\s+/g,' ').trim();
+  if(/^(?:hi|hello|hey|namaste|help|what (?:all )?can (?:you|i) do(?: (?:here|on this app|in this app|for me))?|how (?:can you help(?: me)?|does this work))$/.test(text))
+    return 'I can search dishes by budget, diet and allergies. Try “₹300 mein kuch achha”, then “aur kuch?”. Use + Add to fill your cart, review the total and confirm. You can track your order here too.';
+  if(/^(?:tum|aap) kya(?: kya)? kar sakth?[ei] ho$/.test(text))
+    return 'Main budget, diet aur allergies ke hisaab se dishes search kar sakta hoon. “₹300 mein kuch achha” ya “aur kuch?” likho. Cart mein + Add karo, total dekho aur confirm karo. Order yahin track kar sakte ho.';
+}
+const searchFilters=z.object(tools.search_restaurants.input.pick({min_spice:true,max_spice:true,min_rating:true,
+  cuisine:true,previously_ordered:true,sort_by:true}).shape);
+const savedSearch=z.object({name:z.literal('search_restaurants'),seen:z.array(z.string()).optional(),
+  result:matches,filters:searchFilters.optional()});
+function lastSearch(recent:{role:string,content:unknown}[]){
+  for(const entry of recent.toReversed()){
+    if(entry.role!=='tool')continue;
+    const parsed=savedSearch.safeParse(entry.content);
+    if(parsed.success)return parsed.data;
+  }
+}
+function alternatives(menu:z.infer<typeof matches>,seen:Set<string>){
+  const restaurants=menu.restaurants??[];
+  const food=(name:string)=>name.replace(/ \((?:Regular|Large|Special|Combo)\)$/i,'').toLowerCase();
+  const previous=new Set(restaurants.flatMap(r=>r.dishes).filter(d=>seen.has(d.dish_id)).map(d=>food(d.name)));
+  function select(includeVariants:boolean){
+    const names=new Set<string>();
+    return restaurants.map(r=>({...r,dishes:r.dishes.filter(d=>{
+      const name=food(d.name);
+      if(seen.has(d.dish_id)||names.has(name)||(!includeVariants&&previous.has(name)))return false;
+      names.add(name);
+      return true;
+    })})).filter(r=>r.dishes.length);
+  }
+  const fresh=select(false);
+  return fresh.length?fresh:select(true);
+}
 function menuReply(raw:unknown){
   const result=matches.parse(raw);
   const dishes=result.restaurants?.flatMap(r=>r.dishes).slice(0,6)??[];
@@ -80,7 +114,7 @@ async function limitedReply(message:string,search:(query:string)=>Promise<Event>
     .replace(/^(?:search(?: for)?|find|show me|i want|mujhe|muje)\s+/,'')
     .replace(/\s+(?:chahiye|dikhao|please)$/,'').trim();
   const help='Limited mode · AI chat needs an OpenRouter or OpenAI key. I can search the menu. Try “dosa” or “chicken biryani”, then tap + Add and Review order.';
-  if(!/[a-z]/.test(query)||query.length>200||/^(hi|hello|hey|namaste|help|what can you do|tum kya.*|something nice)$/.test(query))
+  if(!/[a-z]/.test(query)||query.length>200||query==='something nice')
     return {text:help,dishes:[]};
   const result=matches.parse(await search(query));
   const dishes=result.restaurants?.flatMap(r=>r.dishes).slice(0,6)??[];
@@ -106,16 +140,28 @@ export async function turn(user:string,raw:string,url:string,emit:Emit,model:Mod
         await saveState(state.id,false,card);
         emit({...card,type:'confirm_card'});
       };
-      async function invoke(name:Tool,args:Event={}){
+      async function invoke(name:Tool,args:Event={},seen?:Set<string>){
         emit({type:'tool_start',name});
         const result=await client.callTool({name,arguments:args});
         const body=z.record(z.string(),z.unknown()).parse(result.structuredContent);
+        if(name==='search_restaurants'&&(seen||body.restaurants)){
+          const menu=matches.parse(body);
+          if(seen&&menu.restaurants){
+            menu.restaurants=alternatives(menu,seen);
+            body.restaurants=menu.restaurants;
+          }
+          const shown=menu.restaurants?.flatMap(r=>r.dishes).slice(0,6)??[];
+          await save('tool',{name,filters:searchFilters.parse(args),
+            seen:[...(seen??[]),...shown.map(d=>d.dish_id)],result:menu});
+        }
         emit({type:'tool_result',name,result:body});
         return body;
       }
       await save('user',message);
-      async function replyWithMenu(result:unknown){
+      async function replyWithMenu(result:unknown,more=false){
         const reply=menuReply(result);
+        if(more)reply.text=reply.dishes.length?'Haan, ye bhi try kar sakte ho! '+reply.text:
+          'Abhi aur matching options nahi mile. Kisi aur dish ya cuisine ka naam batao.';
         await save('assistant',reply.text);
         emit({type:'text',...reply});
       }
@@ -134,7 +180,21 @@ export async function turn(user:string,raw:string,url:string,emit:Emit,model:Mod
         emit({...order,type:order.code?'error':'order_status'});
         return;
       }
+      const offline=!process.env.OPENROUTER_API_KEY&&!process.env.OPENAI_API_KEY;
+      const help=chatHelp(message);
+      if(help){
+        const text=(offline?'Limited mode · ':'')+help;
+        await save('assistant',text);
+        emit({type:'text',text});
+        return;
+      }
       const cart=await invoke('view_cart');
+      if(wantsAlternatives(message,!!previous)){
+        const last=lastSearch(state.recent);
+        const seen=new Set(last?.seen??last?.result.restaurants?.flatMap(r=>r.dishes).slice(0,6).map(d=>d.dish_id));
+        const result=await invoke('search_restaurants',{sort_by:'rating',...last?.filters},seen);
+        return await replyWithMenu(result,true);
+      }
       const budget=suggestionBudget(message);
       if(budget!==undefined){
         const result=await invoke('search_restaurants',{max_total:budget,sort_by:'meal'});
@@ -142,13 +202,7 @@ export async function turn(user:string,raw:string,url:string,emit:Emit,model:Mod
       }
       const allergies=exclusions(message);
       if(allergies.length)await invoke('search_restaurants',{exclude_allergens:allergies});
-      if(model===modelStep&&process.env.OPENROUTER_API_KEY&&/^(hi|hello|hey|namaste|help)[!?.]*$/i.test(message)){
-        const text='Namaste! Tell me what you want to eat, your budget and any foods to avoid. You can also use Search to browse the menu.';
-        await save('assistant',text);
-        emit({type:'text',text});
-        return;
-      }
-      if(model===modelStep&&!process.env.OPENROUTER_API_KEY&&!process.env.OPENAI_API_KEY){
+      if(model===modelStep&&offline){
         const reply=await limitedReply(message,query=>invoke('search_restaurants',{query}));
         await save('assistant',reply.text);
         emit({type:'text',code:'MISSING_MODEL_KEY',...reply});
@@ -208,7 +262,6 @@ export async function turn(user:string,raw:string,url:string,emit:Emit,model:Mod
         }
         const result=await invoke(name as Tool,input);
         trace.push({name,result});
-        if(name==='search_restaurants')await save('tool',{name,result});
         if(name==='add_to_cart'||name==='update_cart_item'){
           card=undefined;
           if(!result.code){
