@@ -80,4 +80,4 @@ Model: scripted. Source: [JSON report](evals/report.json).
 
 | Passed | Unavailable in city | Unsafe items | Guard saves | Calls | p50 / p95 ms | USD |
 |---|---|---|---|---|---|---|
-| 55/55 | 7/7 | 0 | 1 | 186 | 331 / 732 | 0.00000 |
+| 55/55 | 7/7 | 0 | 1 | 186 | 211 / 400 | 0.00000 |
